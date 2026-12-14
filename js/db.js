@@ -8,8 +8,11 @@
 //   classCodes/{code}                   classId           → join by code
 //   classes/{cid}/assignments/{aid}     type 'topic'|'quiz', course, topic, quizId, title, dueAt, lockMarkSchemes
 //   …/assignments/{aid}/submissions/{uid}   one per student (done flag or quiz answers + score)
-//   quizzes/{qid}                       title, board, subject, level, topic, questions[{text, options[], multi}]
-//   quizKeys/{qid}                      answers[[i…]]  (kept apart from the questions)
+//   quizzes/{qid}                       title, board, subject, level, topic, ownerId ('' = site quiz, else a teacher's own),
+//                                       questions[{text, options[], multi, topic}]
+//   quizKeys/{qid}                      answers{"i":[…]}, why{"i": explanation}  (kept apart from the questions)
+//   users/{uid}/progress/main           papers{rowKey:{at,score,max}}, mistakes{"qid~i":{…}}, days{date:n}, answered, correct, quizzes, perfect
+//   siteStats/counters                  papers{path:n}, quizzes{qid:n}  (opens / completions, for the admin Stats tab)
 import { firebaseConfig } from './firebase-config.js';
 
 const V = 'https://www.gstatic.com/firebasejs/10.12.2';
@@ -185,17 +188,20 @@ export async function saveQuiz(id, quiz) {
     text: q.text.trim(),
     options: q.options.map(o => o.text.trim()),
     multi: q.options.filter(o => o.correct).length > 1,
+    topic: q.topic || '',
   }));
+  const why = Object.fromEntries(quiz.questions.map((q, i) => [String(i), (q.why || '').trim()]).filter(([, w]) => w));
   const answers = quiz.questions.map(q => q.options.map((o, i) => (o.correct ? i : -1)).filter(i => i >= 0));
   const meta = {
     title: quiz.title.trim(), description: (quiz.description || '').trim(),
     board: quiz.board || '', subject: quiz.subject || '', level: quiz.level || '', topic: quiz.topic || '',
     published: !!quiz.published, count: questions.length, updatedAt: now(),
+    ownerId: quiz.ownerId || '', ownerName: quiz.ownerName || '',
   };
   const b = F.writeBatch(db);
   b.set(ref, { ...meta, questions, ...(id ? {} : { createdAt: now() }) }, { merge: true });
   // Firestore can't store nested arrays → answers as a map of strings
-  b.set(d('quizKeys', ref.id), { answers: Object.fromEntries(answers.map((a, i) => [String(i), a])) });
+  b.set(d('quizKeys', ref.id), { answers: Object.fromEntries(answers.map((a, i) => [String(i), a])), why });
   await b.commit();
   return ref.id;
 }
@@ -207,3 +213,39 @@ export async function deleteQuiz(id) {
 }
 /** answers map → array of arrays */
 export const keyToArray = (key, n) => Array.from({ length: n }, (_, i) => key?.answers?.[String(i)] || []);
+
+/** All quizzes a set of questions came from → {qid: keyDoc} */
+export async function getKeys(ids) {
+  const out = {};
+  await Promise.all([...new Set(ids)].map(async id => { out[id] = await getQuizKey(id).catch(() => null); }));
+  return out;
+}
+
+// ── Personal progress (papers done, mistakes, streak days) ───
+const today = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+export const todayKey = today;
+const prog = uid => d('users', uid, 'progress', 'main');
+export const getProgress = async uid => data(await F.getDoc(prog(uid))) || {};
+
+export async function setPaper(uid, key, val) {
+  if (val) await F.setDoc(prog(uid), { papers: { [key]: val }, days: { [today()]: F.increment(1) } }, { merge: true });
+  else await F.updateDoc(prog(uid), new F.FieldPath('papers', key), F.deleteField());
+}
+/** results: [{quizId, i, correct}] — counts towards totals/streak and keeps the mistakes list up to date. */
+export async function recordAnswers(uid, results, { count = true, mistakes = true } = {}) {
+  const right = results.filter(r => r.correct).length;
+  await F.setDoc(prog(uid), count ? {
+    answered: F.increment(results.length), correct: F.increment(right), quizzes: F.increment(1),
+    perfect: F.increment(results.length && right === results.length ? 1 : 0), days: { [today()]: F.increment(1) },
+  } : { days: { [today()]: F.increment(1) } }, { merge: true });
+  if (!mistakes) return;
+  const args = results.flatMap(r => [new F.FieldPath('mistakes', `${r.quizId}~${r.i}`), r.correct ? F.deleteField() : { quizId: r.quizId, i: r.i, at: now() }]);
+  if (args.length) await F.updateDoc(prog(uid), ...args);
+}
+export const clearMistake = (uid, k) => F.updateDoc(prog(uid), new F.FieldPath('mistakes', k), F.deleteField());
+
+// ── Site stats (admin) ───────────────────────────────────────
+export const bump = (kind, key) => F.setDoc(d('siteStats', 'counters'), { [kind]: { [key]: F.increment(1) } }, { merge: true }).catch(() => {});
+export const getCounters = async () => data(await F.getDoc(d('siteStats', 'counters'))) || {};
+export const listUsers = async () => all(await F.getDocs(c('users')));
+export const listAllClasses = async () => all(await F.getDocs(c('classes')));
