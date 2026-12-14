@@ -218,7 +218,119 @@
   "papers/edexcel/economics/gcse/markets/01-markets-test-tq.pdf": {
    "group": "g-bppqb8",
    "label": "01 Markets"
+  },
+  "papers/edexcel/maths/gcse/algebra/02-algebra-ms.pdf": {
+   "group": "g-kuqhpj"
+  },
+  "papers/edexcel/maths/gcse/algebra/02-algebra-revision-notes.pdf": {
+   "group": "g-kuqhpj",
+   "label": "02 Algebra"
+  },
+  "papers/edexcel/maths/gcse/algebra/02-algebra-test-tq.pdf": {
+   "group": "g-kuqhpj",
+   "label": "02 Algebra"
+  },
+  "papers/edexcel/maths/gcse/calculus/08-calculus-ms.pdf": {
+   "group": "g-rfmcf0"
+  },
+  "papers/edexcel/maths/gcse/calculus/08-calculus-revision-notes.pdf": {
+   "group": "g-rfmcf0",
+   "label": "08 Calculus"
+  },
+  "papers/edexcel/maths/gcse/calculus/08-calculus-test-tq.pdf": {
+   "group": "g-rfmcf0",
+   "label": "08 Calculus"
+  },
+  "papers/edexcel/maths/gcse/calculus/09-vectors-ms.pdf": {
+   "group": "g-va97vj"
+  },
+  "papers/edexcel/maths/gcse/vectors/09-vectors-test-tq.pdf": {
+   "group": "g-va97vj",
+   "label": "09 Vectors",
+   "topic": "calculus"
+  },
+  "papers/edexcel/maths/gcse/vectors/09-vectors-revision-notes.pdf": {
+   "group": "g-va97vj",
+   "label": "09 Vectors",
+   "topic": "calculus"
+  },
+  "papers/edexcel/maths/gcse/geometry-and-measures/04-geometry-measures-ms.pdf": {
+   "group": "g-xsmzdj"
+  },
+  "papers/edexcel/maths/gcse/geometry-and-measures/04-geometry-measures-revision-notes.pdf": {
+   "group": "g-xsmzdj",
+   "label": "04 Geometry Measures"
+  },
+  "papers/edexcel/maths/gcse/geometry-and-measures/04-geometry-measures-test-tq.pdf": {
+   "group": "g-xsmzdj",
+   "label": "04 Geometry Measures"
+  },
+  "papers/edexcel/maths/gcse/mechanics/10-mechanics-ms.pdf": {
+   "group": "g-7u136x"
+  },
+  "papers/edexcel/maths/gcse/mechanics/10-mechanics-revision-notes.pdf": {
+   "group": "g-7u136x",
+   "label": "10 Mechanics"
+  },
+  "papers/edexcel/maths/gcse/mechanics/10-mechanics-test-tq.pdf": {
+   "group": "g-7u136x",
+   "label": "10 Mechanics"
+  },
+  "papers/edexcel/maths/gcse/number/01-number-ms.pdf": {
+   "group": "g-fmwq5k"
+  },
+  "papers/edexcel/maths/gcse/number/01-number-revision-notes.pdf": {
+   "group": "g-fmwq5k",
+   "label": "01 Number"
+  },
+  "papers/edexcel/maths/gcse/number/01-number-test-tq.pdf": {
+   "group": "g-fmwq5k",
+   "label": "01 Number"
+  },
+  "papers/edexcel/maths/gcse/probability/06-probability-ms.pdf": {
+   "group": "g-vua92l"
+  },
+  "papers/edexcel/maths/gcse/probability/06-probability-revision-notes.pdf": {
+   "group": "g-vua92l",
+   "label": "06 Probability"
+  },
+  "papers/edexcel/maths/gcse/probability/06-probability-test-tq.pdf": {
+   "group": "g-vua92l",
+   "label": "06 Probability"
+  },
+  "papers/edexcel/maths/gcse/ratio-and-proportion/03-ratio-proportion-ms.pdf": {
+   "group": "g-9zblcj"
+  },
+  "papers/edexcel/maths/gcse/ratio-and-proportion/03-ratio-proportion-revision-notes.pdf": {
+   "group": "g-9zblcj",
+   "label": "03 Ratio Proportion"
+  },
+  "papers/edexcel/maths/gcse/ratio-and-proportion/03-ratio-proportion-test-tq.pdf": {
+   "group": "g-9zblcj",
+   "label": "03 Ratio Proportion"
+  },
+  "papers/edexcel/maths/gcse/statistics/07-statistics-ms.pdf": {
+   "group": "g-c756zb"
+  },
+  "papers/edexcel/maths/gcse/statistics/07-statistics-revision-notes.pdf": {
+   "group": "g-c756zb",
+   "label": "07 Statistics"
+  },
+  "papers/edexcel/maths/gcse/statistics/07-statistics-test-tq.pdf": {
+   "group": "g-c756zb",
+   "label": "07 Statistics"
+  },
+  "papers/edexcel/maths/gcse/trigonometry/05-trigonometry-ms.pdf": {
+   "group": "g-w8ele2"
+  },
+  "papers/edexcel/maths/gcse/trigonometry/05-trigonometry-revision-notes.pdf": {
+   "group": "g-w8ele2",
+   "label": "05 Trigonometry"
+  },
+  "papers/edexcel/maths/gcse/trigonometry/05-trigonometry-test-tq.pdf": {
+   "group": "g-w8ele2",
+   "label": "05 Trigonometry"
   }
  },
- "updatedAt": "2026-12-14T13:23:54.690Z"
+ "updatedAt": "2026-12-14T13:24:59.313Z"
 }
