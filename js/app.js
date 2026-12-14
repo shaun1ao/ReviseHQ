@@ -1,8 +1,9 @@
 import { config } from './config.js';
 import { DEFAULT_TAXONOMY, LEVELS, TYPES, SERIES, slug, detectFromFilename } from './taxonomy.js';
-import { buildPath, titleCase, FULL } from './paths.js';
+import { buildPath, parsePath, titleCase, FULL } from './paths.js';
 import { loadPapers, setSource, fileUrl, hasRepo, githubUploadUrl, githubTreeUrl, githubBlobUrl } from './source.js';
 import { createAuth } from './auth.js';
+import * as GH from './github.js';
 
 // ── helpers ──────────────────────────────────────────────────
 const $ = (s, r = document) => r.querySelector(s);
@@ -12,7 +13,40 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const fmtSize = b => (b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB');
 const debounce = (fn, ms = 150) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 
-const S = { auth: null, tax: null, papers: [], user: null, queue: [], source: 'none' };
+// raw = papers as found in the repo · ov = saved edits (overrides.json) · pending = unsaved edits
+// all = raw + edits (admin sees these) · papers = all minus hidden (students see these)
+const S = { auth: null, tax: null, raw: [], ov: {}, pending: {}, all: [], papers: [], sel: new Set(), user: null, queue: [], source: 'none' };
+
+const EDIT_FIELDS = ['label', 'type', 'level', 'topic', 'year', 'series', 'paper', 'group', 'hidden'];
+function effectiveOverride(path) {
+  const o = { ...(S.ov[path] || {}), ...(S.pending[path] || {}) };
+  for (const k of Object.keys(o)) if (o[k] === null || o[k] === undefined) delete o[k];
+  return o;
+}
+function recompute() {
+  S.all = S.raw.map(p => {
+    const o = effectiveOverride(p.path);
+    return Object.keys(o).length ? { ...p, ...o, edited: true } : p;
+  });
+  S.papers = S.all.filter(p => !p.hidden);
+  S.tax = buildTaxonomy(S.papers);
+}
+const rawOf = path => S.raw.find(p => p.path === path);
+/** Stage an edit. Setting a field back to the file's own value removes the override. */
+function setField(path, field, value) {
+  const raw = rawOf(path) || {};
+  const base = field === 'hidden' ? false : raw[field];
+  let v = value;
+  if ((v === '' || v == null) && field !== 'topic') v = base;   // blank = back to what the file name says
+  const same = field === 'hidden' ? !!v === !!base : String(v ?? '') === String(base ?? '');
+  const saved = S.ov[path] && field in S.ov[path];
+  S.pending[path] ||= {};
+  if (same) { if (saved) S.pending[path][field] = null; else delete S.pending[path][field]; }
+  else S.pending[path][field] = v;
+  if (!Object.keys(S.pending[path]).length) delete S.pending[path];
+}
+const pendingCount = () => Object.keys(S.pending).length;
+
 const view = $('#view');
 
 // ── sections = defaults + every folder found in the repo ─────
@@ -46,8 +80,12 @@ const hueStyle = s => `style="--h:${s?.hue ?? 250}"`;
 // ── rows: pair question papers with their mark schemes ──────
 const TYPE_ORDER = { qp: 0, ms: 1, tq: 2, notes: 3, other: 4 };
 function rowKey(p) {
-  if ((p.type === 'qp' || p.type === 'ms') && (p.year || p.paper || p.series))
-    return ['pair', p.board, p.subject, p.level, p.topic, p.year, p.series, p.paper].join('|');
+  if (p.group) return 'group|' + p.group;                          // combined by you in Manage
+  if (p.type === 'qp' || p.type === 'ms') {
+    if (p.year || p.paper || p.series)                               // same exam sitting
+      return ['pair', p.board, p.subject, p.level, p.topic, p.year, p.series, p.paper].join('|');
+    return 'stem|' + p.stem;                                         // same file name apart from -qp/-ms
+  }
   return p.id;
 }
 function toRows(papers) {
@@ -333,9 +371,9 @@ function renderResults(f) {
 // ── viewer ───────────────────────────────────────────────────
 const modal = $('#modal');
 async function openPaper(id) {
-  const p = S.papers.find(x => x.id === id);
+  const p = S.all.find(x => x.id === id);
   if (!p) return toast('That paper no longer exists', 'err');
-  const row = toRows(S.papers.filter(x => rowKey(x) === rowKey(p))).find(r => r.items.some(i => i.id === id)) || { items: [p] };
+  const row = toRows(S.all.filter(x => rowKey(x) === rowKey(p) && (!x.hidden || x.id === id))).find(r => r.items.some(i => i.id === id)) || { items: [p] };
   modal.hidden = false;
   document.body.classList.add('no-scroll');
   modal.innerHTML = `<div class="modal-backdrop" data-close></div>
@@ -377,7 +415,7 @@ function paperRoute(id) {
 // ── admin ────────────────────────────────────────────────────
 function adminPage(tab) {
   if (!S.user) return loginPage();
-  const tabs = [['add', 'Add papers'], ['folders', 'Folder map'], ['library', `Library (${S.papers.length})`]];
+  const tabs = [['add', 'Add papers'], ['manage', `Manage (${S.all.length})`], ['folders', 'Folder map'], ['github', GH.connected() ? 'GitHub ✓' : 'Connect GitHub']];
   const hashNote = !S.auth.hashInConfig() && localStorage.getItem('pv-admin-hash')
     ? `<div class="note warn"><b>One-time step:</b> paste this into <code>js/config.js</code> → <code>adminPasswordHash</code> so your password works on every device (right now it only works in this browser).
        <div class="copyline"><code>${localStorage.getItem('pv-admin-hash')}</code><button class="btn ghost sm" data-action="copy-text" data-text="${localStorage.getItem('pv-admin-hash')}">Copy</button></div></div>` : '';
@@ -391,7 +429,8 @@ function adminPage(tab) {
   ${hashNote}${repoNote}
   <div class="tabs">${tabs.map(([id, l]) => `<a href="#/admin/${id}" class="${tab === id ? 'on' : ''}">${l}</a>`).join('')}</div>
   <div id="admin-body"></div>`;
-  ({ add: addTab, folders: foldersTab, library: libraryTab }[tab] || addTab)();
+  ({ add: addTab, manage: manageTab, folders: foldersTab, github: githubTab }[tab] || addTab)();
+  drawPendingBar();
 }
 
 function loginPage() {
@@ -460,15 +499,19 @@ function newItem(extra = {}) {
 function addFiles(fileList) {
   for (const file of fileList) {
     const d = detectFromFilename(file.name, S.tax);
-    const isPaper = d.type === 'qp' || d.type === 'ms';
+    const hasMeta = d.year || d.paper || d.series;
     const it = newItem({
       file, ext: (file.name.match(/\.([a-z0-9]+)$/i)?.[1] || 'pdf').toLowerCase(),
       type: d.type, year: d.year || '', series: d.series || '', paper: d.paper || '',
-      label: isPaper && (d.year || d.paper) ? '' : d.cleanName,
+      label: d.rest || (hasMeta ? '' : d.cleanName), topic: '',
     });
     if (d.board) it.board = B(d.board).name;
     if (d.subject) it.subject = Sub(d.subject).name;
     if (d.level) it.level = d.level;
+    if (d.topic) {
+      it.topic = Top(d.subject, d.topic)?.name || '';
+      if (!hasMeta && it.topic) it.label = [it.topic, d.rest].filter(Boolean).join(' ');   // "Electricity Higher"
+    }
     S.queue.push(it);
   }
   renderQueue();
@@ -487,7 +530,7 @@ function resolve(it) {
   const built = buildPath({ ...r, type: it.type, year: it.year, series: it.series, paper: it.paper, label: it.label }, it.ext);
   return { ...r, ...built };
 }
-const dirExists = dir => S.papers.some(p => p.path.startsWith(dir + '/'));
+const dirExists = dir => S.raw.some(p => p.path.startsWith(dir + '/'));
 
 function pathHTML(it) {
   const r = resolve(it);
@@ -499,7 +542,7 @@ function pathHTML(it) {
     const ok = dirExists(prefix);
     return `<span class="seg ${ok ? 'ok' : 'new'}" title="${ok ? 'Folder already exists' : 'New folder — will be created when you upload'}">${esc(n)}${ok ? '' : '<em>new</em>'}</span>`;
   }).join('<i>/</i>');
-  const clash = r.complete && S.papers.some(p => p.path === r.path);
+  const clash = r.complete && S.raw.some(p => p.path === r.path);
   return `<div class="path">${segs}<i>/</i><span class="file">${esc(r.file)}</span></div>
     ${clash ? `<p class="warn-text small">⚠ A file with this name already exists — uploading will replace it. Add a title or paper number to keep both.</p>` : ''}
     ${r.complete ? `<div class="path-actions">
@@ -563,15 +606,17 @@ function planHTML() {
   if (!groups.size) return '';
   const cmds = [...groups.keys()].map(d => `mkdir -p "${d}"`).join('\n');
   return `<div class="plan card">
-    <div class="plan-h"><h3>Upload plan</h3><span class="muted small">${plural(groups.size, 'folder')} · ${plural([...groups.values()].flat().length, 'file')}</span></div>
+    <div class="plan-h"><h3>Upload plan</h3><span class="muted small">${plural(groups.size, 'folder')} · ${plural([...groups.values()].flat().length, 'file')}</span>
+      ${GH.connected() && S.queue.some(it => it.file && it.status !== 'done') ? `<button class="btn sm" data-action="up-all" style="margin-left:auto">Upload all to GitHub</button>` : !GH.connected() ? `<a class="link small" href="#/admin/github" style="margin-left:auto">Connect GitHub to upload from here →</a>` : ''}</div>
     ${[...groups].map(([dir, list]) => {
       const exists = dirExists(dir);
       const withFiles = list.filter(x => x.it.file);
       return `<div class="plan-item">
         <div class="plan-dir"><span class="badge ${exists ? 'ok' : 'new'}">${exists ? 'Folder exists' : 'New folder'}</span><code>${esc(dir)}/</code></div>
-        <ul>${list.map(({ r, it }) => `<li><span class="doc-ic t-${it.type}">${typeOf(it.type).short}</span><code>${esc(r.file)}</code>${it.file && it.file.name !== r.file ? `<span class="muted small">← rename from ${esc(it.file.name)}</span>` : ''}</li>`).join('')}</ul>
+        <ul>${list.map(({ r, it }) => `<li><span class="doc-ic t-${it.type}">${typeOf(it.type).short}</span><code>${esc(r.file)}</code>${it.status === 'done' ? '<span class="badge ok">✓ Uploaded</span>' : it.status === 'uploading' ? '<span class="badge new">Uploading…</span>' : it.status === 'error' ? `<span class="badge err">${esc(it.error)}</span>` : it.file && it.file.name !== r.file ? `<span class="muted small">← rename from ${esc(it.file.name)}</span>` : ''}</li>`).join('')}</ul>
         <div class="path-actions">
-          ${hasRepo() ? `<a class="btn sm" href="${githubUploadUrl(dir)}" target="_blank" rel="noopener">Open this folder on GitHub ↗</a>` : ''}
+          ${GH.connected() && withFiles.length ? `<button class="btn sm" data-action="up-dir" data-dir="${esc(dir)}">Upload ${withFiles.length > 1 ? withFiles.length + ' files' : 'file'} to GitHub</button>` : ''}
+          ${hasRepo() ? `<a class="btn ${GH.connected() && withFiles.length ? 'ghost ' : ''}sm" href="${githubUploadUrl(dir)}" target="_blank" rel="noopener">Open this folder on GitHub ↗</a>` : ''}
           ${withFiles.length ? `<button class="btn ghost sm" data-action="dl-dir" data-dir="${esc(dir)}">Download ${withFiles.length > 1 ? withFiles.length + ' renamed files' : 'renamed file'}</button>` : ''}
           <button class="btn ghost sm" data-action="copy-text" data-text="${esc(dir)}">Copy folder path</button>
         </div>
@@ -608,6 +653,24 @@ function onQueueInput(e) {
   refreshItem(it, el.dataset.f);
 }
 
+async function uploadItems(items) {
+  const todo = items.filter(({ it, r }) => it.file && r.complete && it.status !== 'done');
+  if (!todo.length) return;
+  let ok = 0;
+  for (const { it, r } of todo) {
+    it.status = 'uploading'; $('#plan').innerHTML = planHTML();
+    try {
+      await GH.uploadFile(r.path, it.file);
+      it.status = 'done'; ok++;
+      const parsed = parsePath(r.path, it.file.size);
+      if (parsed && !S.raw.some(p => p.path === r.path)) S.raw.push(parsed);
+    } catch (e) { it.status = 'error'; it.error = e.message; }
+    $('#plan').innerHTML = planHTML();
+  }
+  recompute();
+  if (ok) toast(`${plural(ok, 'file')} uploaded ✓ — live on the site in about a minute`);
+}
+
 function downloadRenamed(items) {
   items.forEach(({ it, r }, i) => setTimeout(() => {
     const url = URL.createObjectURL(new File([it.file], r.file, { type: it.file.type }));
@@ -621,7 +684,7 @@ function downloadRenamed(items) {
 // ── Folder map ───────────────────────────────────────────────
 function foldersTab() {
   const tree = {};
-  for (const p of S.papers) {
+  for (const p of S.raw) {
     const [, ...segs] = p.path.split('/');
     segs.pop();
     let node = tree;
@@ -657,29 +720,195 @@ function foldersTab() {
   </div>
   <div class="card sec">
     <h3>Your folders</h3>
-    ${S.papers.length ? `<ul class="tree">${draw(tree, 0, [])}</ul>` : `<p class="muted">No papers in the repo yet. Use <a class="link" href="#/admin/add">Add papers</a> to get your first folder path.</p>`}
+    ${S.raw.length ? `<ul class="tree">${draw(tree, 0, [])}</ul>` : `<p class="muted">No papers in the repo yet. Use <a class="link" href="#/admin/add">Add papers</a> to get your first folder path.</p>`}
   </div>`;
 }
 
-// ── Library ──────────────────────────────────────────────────
-function libraryTab() {
+// ── Manage: rename, combine, hide, delete ────────────────────
+const fmtWhere = p => [B(p.board)?.name, Sub(p.subject)?.name, p.level, p.topic ? (Top(p.subject, p.topic)?.name || titleCase(p.topic)) : 'Full past papers'].filter(Boolean).join(' · ');
+
+function manageTab() {
   $('#admin-body').innerHTML = `
-  <div class="lib-tools"><input id="lib-q" placeholder="Filter your library…" class="input"><span class="muted small">To rename or delete a paper, edit it on GitHub.</span></div>
-  <div id="lib-list"></div>`;
-  const draw = () => {
-    const v = $('#lib-q').value.toLowerCase().split(/\s+/).filter(Boolean);
-    const list = S.papers.filter(p => v.every(t => haystack(p).includes(t))).sort((a, b) => a.path.localeCompare(b.path));
-    $('#lib-list').innerHTML = list.length ? `<div class="table">
-      ${list.map(p => `<div class="trow">
-        <span class="doc-ic t-${p.type}">${typeOf(p.type).short}</span>
-        <div class="grow"><b>${esc(p.label)}</b><div class="muted small mono">${esc(p.path)}</div></div>
-        <button class="btn ghost sm" data-open="${esc(p.id)}">Open</button>
-        <button class="btn ghost sm" data-copy="${esc(p.id)}">Link</button>
-        ${hasRepo() ? `<a class="btn ghost sm" href="${githubBlobUrl(p.path)}" target="_blank" rel="noopener">GitHub ↗</a>` : ''}
-      </div>`).join('')}</div>` : emptyHTML('No papers found.');
-  };
-  $('#lib-q').oninput = debounce(draw, 100);
-  draw();
+  <div class="manage-tools">
+    <input id="m-q" placeholder="Filter papers…" class="input" value="${esc(S.mq || '')}">
+    <label class="check"><input type="checkbox" id="m-hidden" ${S.mHidden ? 'checked' : ''}> Show hidden</label>
+    <div class="sel-bar" id="sel-bar"></div>
+  </div>
+  <p class="muted small">Tick two or more files and press <b>Combine</b> to show them as one row (e.g. a question paper + its mark scheme). Click a title to rename it. Changes are saved to your repo when you press <b>Save</b>.</p>
+  <div id="m-list"></div>`;
+  $('#m-q').oninput = debounce(() => { S.mq = $('#m-q').value; drawManage(); }, 120);
+  $('#m-hidden').onchange = e => { S.mHidden = e.target.checked; drawManage(); };
+  drawManage();
+}
+
+function drawManage() {
+  const list = $('#m-list');
+  if (!list) return;
+  const v = (S.mq || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const papers = S.all.filter(p => (S.mHidden || !p.hidden) && v.every(t => haystack(p).includes(t) || p.path.toLowerCase().includes(t)));
+  const rows = toRows(papers).sort((a, b) => a.first.path.localeCompare(b.first.path));
+  const hiddenCount = S.all.filter(p => p.hidden).length;
+  list.innerHTML = rows.length ? rows.map(r => {
+    const paths = r.items.map(i => i.path).join('|');
+    const allHidden = r.items.every(i => i.hidden);
+    return `<div class="mrow ${allHidden ? 'is-hidden' : ''}">
+      <div class="mrow-h">
+        <input class="mlabel" data-row-label="${esc(paths)}" value="${esc(r.first.label)}" title="Click to rename">
+        <span class="muted small">${esc(fmtWhere(r.first))}${r.first.year ? '' : ''}</span>
+        ${r.items.length > 1 ? `<button class="btn ghost xs" data-action="separate" data-paths="${esc(paths)}">Separate</button>` : ''}
+      </div>
+      ${r.items.map(i => `<div class="mitem ${i.hidden ? 'is-hidden' : ''} ${S.pending[i.path] ? 'dirty' : ''}">
+        <input type="checkbox" data-sel="${esc(i.path)}" ${S.sel.has(i.path) ? 'checked' : ''} aria-label="Select">
+        <select data-edit-type="${esc(i.path)}" class="t-sel t-${i.type}">${TYPES.map(t => `<option value="${t.id}" ${t.id === i.type ? 'selected' : ''}>${t.name}</option>`).join('')}</select>
+        <span class="mono small grow" title="${esc(i.path)}">${esc(i.fileName)}</span>
+        ${i.hidden ? '<span class="badge new">Hidden</span>' : ''}
+        ${S.pending[i.path] ? '<span class="badge dirty">Unsaved</span>' : ''}
+        <div class="mitem-act">
+          <button class="btn ghost xs" data-open="${esc(i.id)}">View</button>
+          <button class="btn ghost xs" data-action="details" data-path="${esc(i.path)}">Edit details</button>
+          <button class="btn ghost xs" data-action="toggle-hide" data-path="${esc(i.path)}">${i.hidden ? 'Show on site' : 'Hide'}</button>
+          <button class="btn danger xs" data-action="delete-file" data-path="${esc(i.path)}">Delete</button>
+        </div>
+      </div>`).join('')}
+    </div>`;
+  }).join('') : emptyHTML(S.all.length ? 'No papers match.' : 'No papers in the repo yet.');
+  if (hiddenCount && !S.mHidden) list.insertAdjacentHTML('beforeend', `<p class="muted small center">${plural(hiddenCount, 'hidden paper')} not shown — tick “Show hidden”.</p>`);
+  drawSelBar();
+}
+
+function drawSelBar() {
+  const bar = $('#sel-bar');
+  if (!bar) return;
+  const n = S.sel.size;
+  bar.innerHTML = n ? `<span class="small"><b>${n}</b> selected</span>
+    <button class="btn sm" data-action="combine" ${n < 2 ? 'disabled' : ''}>Combine into one row</button>
+    <button class="btn ghost sm" data-action="sel-hide">Hide</button>
+    <button class="btn ghost sm" data-action="sel-clear">Clear</button>` : '';
+}
+
+const uid = () => Math.random().toString(36).slice(2, 8);
+
+function combine(paths) {
+  const items = paths.map(p => S.all.find(x => x.path === p)).filter(Boolean);
+  if (items.length < 2) return;
+  if (new Set(items.map(i => i.board + '/' + i.subject)).size > 1)
+    return toast('Can only combine papers from the same board and subject', 'err');
+  const base = items.find(i => i.type === 'qp') || items[0];
+  const group = items.find(i => i.group)?.group || 'g-' + uid();
+  for (const i of items) {
+    setField(i.path, 'group', group);
+    for (const f of ['label', 'level', 'topic', 'year', 'series', 'paper']) setField(i.path, f, base[f] ?? '');
+  }
+  S.sel.clear();
+  afterEdit(`Combined ${items.length} files — remember to Save`);
+}
+
+function separate(paths) {
+  paths.forEach(p => setField(p, 'group', 's-' + uid()));
+  afterEdit('Separated — remember to Save');
+}
+
+function afterEdit(msg) {
+  recompute();
+  drawManage();
+  drawPendingBar();
+  if (msg) toast(msg);
+}
+
+function detailsDialog(path) {
+  const p = S.all.find(x => x.path === path);
+  if (!p) return;
+  const s = Sub(p.subject);
+  const opt = (arr, v) => arr.map(([val, l]) => `<option value="${esc(val)}" ${val === v ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  const topicName = p.topic ? (Top(p.subject, p.topic)?.name || titleCase(p.topic)) : '';
+  const allTopics = [...new Set([...(s?.topics || []).map(t => t.name), ...S.all.filter(x => x.subject === p.subject && x.topic).map(x => Top(x.subject, x.topic)?.name || titleCase(x.topic))])];
+  modal.hidden = false;
+  document.body.classList.add('no-scroll');
+  modal.innerHTML = `<div class="modal-backdrop" data-close></div>
+  <form class="dialog card" data-form="details" data-path="${esc(path)}">
+    <div class="dialog-h"><h3>Edit details</h3><button type="button" class="icon-btn" data-close>✕</button></div>
+    <p class="muted small mono">${esc(path)}</p>
+    <div class="dialog-grid">
+      <label class="field wide"><span>Display name</span><input name="label" value="${esc(p.label)}"></label>
+      <label class="field"><span>Type</span><select name="type">${opt(TYPES.map(t => [t.id, t.name]), p.type)}</select></label>
+      <label class="field"><span>Level</span><select name="level">${opt(LEVELS.map(l => [l, l]), p.level)}</select></label>
+      <label class="field wide"><span>Topic <i>blank = full past paper</i></span><input name="topic" list="dl-dtopics" value="${esc(topicName)}" placeholder="Full past paper"><datalist id="dl-dtopics">${allTopics.map(t => `<option value="${esc(t)}">`).join('')}</datalist></label>
+      <label class="field"><span>Year</span><input name="year" value="${esc(p.year)}" maxlength="4" inputmode="numeric"></label>
+      <label class="field"><span>Series</span><select name="series"><option value="">—</option>${opt(SERIES.map(x => [x, x]), p.series)}</select></label>
+      <label class="field"><span>Paper</span><input name="paper" value="${esc(p.paper)}" placeholder="Paper 1"></label>
+      <label class="field check"><input type="checkbox" name="hidden" ${p.hidden ? 'checked' : ''}> Hide from the website</label>
+    </div>
+    <p class="muted small">The file stays where it is on GitHub; these details only change how it's shown.${p.edited ? ' <button type="button" class="link small" data-action="reset-paper" data-path="' + esc(path) + '">Reset to original</button>' : ''}</p>
+    <div class="dialog-f"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn">Apply</button></div>
+  </form>`;
+  $('input[name=label]', modal).focus();
+}
+
+function drawPendingBar() {
+  let bar = $('#pending-bar');
+  const n = pendingCount();
+  if (!n || !S.user) { bar?.remove(); return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'pending-bar'; bar.className = 'pending-bar'; document.body.appendChild(bar); }
+  bar.innerHTML = `<span><b>${plural(n, 'paper')}</b> with unsaved changes</span>
+    <button class="btn ghost sm" data-action="discard">Discard</button>
+    <button class="btn sm" data-action="save-edits">Save to GitHub</button>`;
+}
+
+async function saveEdits() {
+  if (!GH.connected()) { toast('Connect GitHub first to save', 'err'); location.hash = '#/admin/github'; return; }
+  const btn = $('[data-action="save-edits"]');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  try {
+    const data = await GH.saveOverrides(S.pending);
+    S.ov = data.papers;
+    S.pending = {};
+    recompute();
+    drawPendingBar();
+    drawManage();
+    toast('Saved ✓ — students will see it in about a minute');
+  } catch (e) {
+    toast('Save failed: ' + e.message, 'err');
+    if (btn) { btn.disabled = false; btn.textContent = 'Save to GitHub'; }
+  }
+}
+
+async function deletePaperFile(path) {
+  const p = S.all.find(x => x.path === path);
+  if (!GH.connected()) { toast('Connect GitHub first — or use Hide instead', 'err'); location.hash = '#/admin/github'; return; }
+  if (!confirm(`Permanently delete “${p.label}” (${p.fileName}) from GitHub?\n\nThis can't be undone from here. Use “Hide” if you just want it off the website.`)) return;
+  try {
+    await GH.deleteFile(path);
+    if (S.ov[path]) await GH.saveOverrides({ [path]: null }).then(d => { S.ov = d.papers; });
+    delete S.pending[path];
+    S.raw = S.raw.filter(x => x.path !== path);
+    S.sel.delete(path);
+    afterEdit();
+    toast('Deleted from GitHub');
+  } catch (e) { toast('Delete failed: ' + e.message, 'err'); }
+}
+
+// ── GitHub connection ────────────────────────────────────────
+function githubTab() {
+  const on = GH.connected();
+  const g = config.github;
+  $('#admin-body').innerHTML = `
+  <div class="card sec">
+    <div class="sec-h"><h3>GitHub connection</h3><span class="badge ${on ? 'ok' : 'new'}">${on ? 'Connected' : 'Not connected'}</span></div>
+    <p class="muted small">Connecting lets this page <b>upload papers</b>, <b>save your edits</b> and <b>delete files</b> in <code>${esc(g.owner || '?')}/${esc(g.repo || '?')}</code> directly — no more dragging files into GitHub.</p>
+    ${on ? `<div class="path-actions"><button class="btn ghost sm" data-action="gh-test">Test connection</button><button class="btn danger sm" data-action="gh-disconnect">Disconnect</button></div>` : `
+    <ol class="steps">
+      <li>Open <a class="link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → New fine-grained token ↗</a></li>
+      <li><b>Token name:</b> ReviseHQ admin · <b>Expiration:</b> up to 1 year</li>
+      <li><b>Repository access:</b> Only select repositories → <code>${esc(g.repo || 'your repo')}</code></li>
+      <li><b>Permissions → Repository permissions → Contents:</b> Read and write</li>
+      <li>Click <b>Generate token</b>, copy it and paste it below.</li>
+    </ol>
+    <form data-form="gh-connect" class="inline">
+      <input name="token" type="password" placeholder="github_pat_…" required class="input" autocomplete="off">
+      <button class="btn">Connect</button>
+    </form>`}
+    <p class="muted small">🔒 The token is saved only in this browser on this device — it is never put on the website. Don't connect on a shared or school computer. If you lose the device, delete the token on GitHub.</p>
+  </div>`;
 }
 
 // ── misc UI ──────────────────────────────────────────────────
@@ -720,11 +949,32 @@ document.addEventListener('click', async e => {
   if (a === 'remove-q') { S.queue = S.queue.filter(x => x.key !== t.dataset.key); renderQueue(); }
   if (a === 'clear-q') { S.queue = []; renderQueue(); }
   if (a === 'dl-one') { const it = S.queue.find(x => x.key === t.dataset.key); downloadRenamed([{ it, r: resolve(it) }]); }
+  if (a === 'up-all') uploadItems(S.queue.map(it => ({ it, r: resolve(it) })));
+  if (a === 'up-dir') uploadItems(S.queue.map(it => ({ it, r: resolve(it) })).filter(x => x.r.dir === t.dataset.dir));
+  if (a === 'details') detailsDialog(t.dataset.path);
+  if (a === 'reset-paper') { const pth = t.dataset.path; EDIT_FIELDS.forEach(f => setField(pth, f, f === 'topic' ? rawOf(pth).topic : '')); closeModal(); afterEdit('Reset — remember to Save'); }
+  if (a === 'toggle-hide') { const p = S.all.find(x => x.path === t.dataset.path); setField(p.path, 'hidden', !p.hidden); afterEdit(p.hidden ? 'Will show on the site once saved' : 'Hidden — press Save to apply'); }
+  if (a === 'delete-file') deletePaperFile(t.dataset.path);
+  if (a === 'separate') separate(t.dataset.paths.split('|'));
+  if (a === 'combine') combine([...S.sel]);
+  if (a === 'sel-hide') { S.sel.forEach(p => setField(p, 'hidden', true)); S.sel.clear(); afterEdit('Hidden — press Save to apply'); }
+  if (a === 'sel-clear') { S.sel.clear(); drawManage(); }
+  if (a === 'discard' && confirm('Discard all unsaved changes?')) { S.pending = {}; afterEdit('Changes discarded'); }
+  if (a === 'save-edits') saveEdits();
+  if (a === 'gh-disconnect' && confirm('Disconnect GitHub on this device?')) { GH.clearToken(); route(); }
+  if (a === 'gh-test') GH.testConnection().then(n => toast(`Connected to ${n} ✓`)).catch(err => toast(err.message, 'err'));
   if (a === 'dl-dir') downloadRenamed(S.queue.filter(it => it.file).map(it => ({ it, r: resolve(it) })).filter(x => x.r.complete && x.r.dir === t.dataset.dir));
 });
 
 document.addEventListener('input', e => { if (e.target.closest('#queue-wrap')) onQueueInput(e); });
-document.addEventListener('change', e => { if (e.target.closest('#queue-wrap')) onQueueInput(e); });
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.closest('#queue-wrap')) onQueueInput(e);
+  if (el.dataset.sel) { el.checked ? S.sel.add(el.dataset.sel) : S.sel.delete(el.dataset.sel); drawSelBar(); }
+  if (el.dataset.editType) { setField(el.dataset.editType, 'type', el.value); afterEdit(); }
+  if (el.dataset.rowLabel !== undefined) { el.dataset.rowLabel.split('|').forEach(p => setField(p, 'label', el.value.trim())); afterEdit(); }
+});
+window.addEventListener('beforeunload', e => { if (pendingCount()) { e.preventDefault(); e.returnValue = ''; } });
 
 document.addEventListener('submit', async e => {
   const form = e.target.closest('form[data-form]');
@@ -746,6 +996,20 @@ document.addEventListener('submit', async e => {
       toast('Welcome 👋');
     } catch (ex) { $('#auth-err').textContent = ex.message.replace('Firebase: ', ''); }
   }
+  if (kind === 'gh-connect') {
+    GH.setToken(fd.token);
+    try { const n = await GH.testConnection(); toast(`Connected to ${n} ✓`); route(); }
+    catch (ex) { GH.clearToken(); toast(ex.message, 'err'); }
+  }
+  if (kind === 'details') {
+    const path = form.dataset.path, p = S.all.find(x => x.path === path), s = Sub(p.subject);
+    const topicId = fd.topic.trim() ? (findTopic(s, fd.topic)?.id || slug(fd.topic)) : '';
+    for (const f of ['label', 'type', 'level', 'year', 'series', 'paper']) setField(path, f, (fd[f] || '').trim());
+    setField(path, 'topic', topicId);
+    setField(path, 'hidden', !!fd.hidden);
+    closeModal();
+    afterEdit('Updated — remember to Save');
+  }
 });
 
 document.addEventListener('keydown', e => {
@@ -760,10 +1024,11 @@ window.addEventListener('hashchange', route);
   try {
     const [auth, data] = await Promise.all([createAuth(), loadPapers()]);
     S.auth = auth;
-    S.papers = data.papers;
+    S.raw = data.papers;
+    S.ov = data.overrides;
     S.source = data.source;
     setSource(data.source);
-    S.tax = buildTaxonomy(S.papers);
+    recompute();
   } catch (e) {
     console.error(e);
     view.innerHTML = `<div class="empty"><div class="empty-ic">⚠️</div><p>Couldn't load the paper library.</p><p class="muted small">${esc(e.message)}</p></div>`;
@@ -780,6 +1045,7 @@ window.addEventListener('hashchange', route);
     S.user = u;
     $('#nav-admin').textContent = u ? 'Add papers' : 'Admin';
     if (first || changed) route();
+    drawPendingBar();
     first = false;
   });
 })();

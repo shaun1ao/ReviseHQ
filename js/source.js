@@ -19,7 +19,19 @@ export async function loadPapers() {
     source = 'github-api';
   }
   const papers = (files || []).map(f => parsePath(f.path, f.size)).filter(Boolean);
-  return { papers, source, generatedAt };
+  const overrides = await loadOverrides(source);
+  return { papers, overrides, source, generatedAt };
+}
+
+// overrides.json = your edits (display names, combined rows, hidden papers…)
+async function loadOverrides(source) {
+  const g = config.github;
+  const urls = ['overrides.json'];
+  if (source === 'github-api' && g.owner) urls.push(`https://raw.githubusercontent.com/${g.owner}/${g.repo}/${g.branch}/overrides.json`);
+  for (const u of urls) {
+    try { const r = await fetch(u, { cache: 'no-cache' }); if (r.ok) return (await r.json()).papers || {}; } catch { }
+  }
+  return {};
 }
 
 let viaApi = false;

@@ -26,7 +26,8 @@ export const levelFromSlug = s => SLUG_LEVEL[s] || titleCase(s);
 
 /** Build the file name for a paper's details. */
 export function fileNameFor(m, ext = 'pdf') {
-  const parts = [m.year, m.series, m.paper, m.label].filter(Boolean).map(slug);
+  const parts = [m.year, m.series, m.paper, m.label].filter(Boolean).map(slug).join('-').split('-')
+    .filter(t => t && !TYPE_IDS.includes(t)); // never "…-qp-qp.pdf"
   const base = parts.join('-') || 'resource';
   return `${base}-${m.type || 'other'}.${ext.toLowerCase()}`;
 }
@@ -53,6 +54,10 @@ export function parsePath(path, size = 0) {
   let type = 'other';
   if (TYPE_IDS.includes(toks[toks.length - 1])) type = toks.pop();
   else if (toks.join('-').match(/mark-?scheme/)) type = 'ms';
+  // drop stray type words and repeated words ("energy-energy-higher-ms-ms")
+  toks = toks.filter(t => !['qp', 'ms', 'markscheme'].includes(t)).filter((t, i, a) => t !== a[i - 1]);
+  // Same folder + same name apart from the type ⇒ question paper & mark scheme pair up
+  const stem = segs.join('/') + '/' + toks.join('-');
 
   let year = '', series = '', paper = '';
   if (/^(19|20)\d\d$/.test(toks[0])) year = toks.shift();
@@ -69,6 +74,6 @@ export function parsePath(path, size = 0) {
     id: path, path, fileName, size, mime,
     board, subject, level: levelFromSlug(level), levelSlug: level,
     topic: topic === FULL ? '' : topic,
-    year, series, paper, type, label,
+    year, series, paper, type, label, stem,
   };
 }

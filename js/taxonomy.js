@@ -81,36 +81,55 @@ export function detectFromFilename(fileName, tax) {
   const base = fileName.replace(/\.[a-z0-9]+$/i, '');
   const n = ' ' + base.toLowerCase().replace(/[_\-.()[\],]+/g, ' ').replace(/\s+/g, ' ') + ' ';
   const has = a => n.includes(' ' + a + ' ');
+  let rest = n; // whatever is left after removing recognised words becomes the title
+  const rm = re => { rest = rest.replace(re, ' '); };
+  const word = a => new RegExp(' ' + a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?= )', 'g');
   const out = {};
 
-  for (const b of tax.boards) if ((b.aliases || [b.name.toLowerCase()]).some(has)) { out.board = b.id; break; }
+  for (const b of tax.boards) {
+    const a = (b.aliases || [b.name.toLowerCase()]).find(has);
+    if (a) { out.board = b.id; rm(word(a)); break; }
+  }
   // longest alias first so "further maths" beats "maths"
   const subjAliases = tax.subjects.flatMap(s => (s.aliases || [s.name.toLowerCase()]).map(a => [a, s.id])).sort((a, b) => b[0].length - a[0].length);
-  for (const [a, id] of subjAliases) if (has(a)) { out.subject = id; break; }
+  for (const [a, id] of subjAliases) if (has(a)) { out.subject = id; rm(word(a)); break; }
 
-  if (has('igcse')) out.level = 'IGCSE';
-  else if (has('gcse')) out.level = 'GCSE';
-  else if (/ (a ?level|alevel|as level|a2|as) /.test(n)) out.level = 'A-Level';
+  if (has('igcse')) { out.level = 'IGCSE'; rm(/ igcse(?= )/g); }
+  else if (has('gcse')) { out.level = 'GCSE'; rm(/ gcse(?= )/g); }
+  else if (/ (a ?level|alevel|as level|a2) /.test(n)) { out.level = 'A-Level'; rm(/ (a ?level|alevel|as level|a2)(?= )/g); }
   else if (out.board === 'ib') out.level = 'IB';
 
   const y = n.match(/ (20\d\d|19\d\d) /) || n.match(/(20[0-3]\d)/);
-  if (y) out.year = y[1];
+  if (y) { out.year = y[1]; rm(new RegExp(' ' + y[1] + '(?= )', 'g')); }
 
   const series = [
-    [/ (jun|june|summer|s\d\d) /, 'June'], [/ (nov|november|winter|w\d\d) /, 'November'],
-    [/ (oct|october) /, 'October'], [/ (jan|january) /, 'January'], [/ (may) /, 'May'], [/ (mar|march|m\d\d) /, 'March'],
+    [/ (jun|june|summer|s\d\d)(?= )/g, 'June'], [/ (nov|november|winter|w\d\d)(?= )/g, 'November'],
+    [/ (oct|october)(?= )/g, 'October'], [/ (jan|january)(?= )/g, 'January'], [/ (may)(?= )/g, 'May'], [/ (mar|march|m\d\d)(?= )/g, 'March'],
   ];
-  for (const [re, s] of series) if (re.test(n)) { out.series = s; break; }
+  for (const [re, s] of series) if (re.test(n)) { out.series = s; rm(re); break; }
 
-  const p = n.match(/ paper ?(\d[a-z]?) /) || n.match(/ p(\d) /) || n.match(/ ([1-4][hf]) /) || n.match(/ component ?(\d+) /);
-  if (p) out.paper = 'Paper ' + p[1].toUpperCase();
+  const pm = [/ paper ?(\d[a-z]?)(?= )/, / p(\d)(?= )/, / ([1-4][hf])(?= )/, / component ?(\d+)(?= )/];
+  for (const re of pm) { const m = n.match(re); if (m) { out.paper = 'Paper ' + m[1].toUpperCase(); rm(new RegExp(re.source, 'g')); break; } }
 
   if (/ (ms|mark ?scheme|markscheme|marks|mark) /.test(n)) out.type = 'ms';
-  else if (/ (tq|topic questions?|questions|topic) /.test(n)) out.type = 'tq';
+  else if (/ (tq|topic questions?|questions) /.test(n)) out.type = 'tq';
   else if (/ (notes|revision|summary|summaries|flashcards?) /.test(n)) out.type = 'notes';
   else if (/ (qp|question ?paper|exam|paper) /.test(n) || out.year || out.paper) out.type = 'qp';
   else out.type = 'other';
+  rm(/ (qp|ms|tq|mark ?scheme|markscheme|marks|question ?paper|questions?|exam|paper|topic|notes)(?= )/g);
 
+  // topic: any of the subject's topic names found in what's left
+  const subj = tax.subjects.find(s => s.id === out.subject);
+  if (subj) {
+    const t = [...subj.topics].sort((a, b) => b.name.length - a.name.length)
+      .find(t => rest.includes(' ' + t.name.toLowerCase().replace(/&/g, 'and') + ' ') || rest.includes(' ' + t.name.toLowerCase() + ' '));
+    if (t) { out.topic = t.id; rm(word(t.name.toLowerCase())); rm(word(t.name.toLowerCase().replace(/&/g, 'and'))); }
+  }
+
+  // tidy: drop repeated words, title-case
+  const seen = new Set();
+  out.rest = rest.trim().split(/\s+/).filter(w => w && !seen.has(w) && seen.add(w))
+    .map(w => (w.length <= 2 ? w.toUpperCase() : w[0].toUpperCase() + w.slice(1))).join(' ');
   out.cleanName = base.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
   return out;
 }
