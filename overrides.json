@@ -418,7 +418,95 @@
   "papers/aqa/computer-science/gcse/programming/02-programming-test-tq.pdf": {
    "group": "g-uwnbmi",
    "label": "02 Programming"
+  },
+  "papers/edexcel/geography-a/gcse/changing-cities/04-changing-cities-ms.pdf": {
+   "group": "g-z1vtw7"
+  },
+  "papers/edexcel/geography-a/gcse/changing-cities/04-changing-cities-revision-notes.pdf": {
+   "group": "g-z1vtw7",
+   "label": "04 Changing Cities"
+  },
+  "papers/edexcel/geography-a/gcse/changing-cities/04-changing-cities-test-tq.pdf": {
+   "group": "g-z1vtw7",
+   "label": "04 Changing Cities"
+  },
+  "papers/edexcel/geography-a/gcse/changing-landscapes/01-changing-landscapes-of-the-uk-ms.pdf": {
+   "group": "g-x63brg"
+  },
+  "papers/edexcel/geography-a/gcse/changing-landscapes/01-changing-landscapes-of-the-uk-revision-notes.pdf": {
+   "group": "g-x63brg",
+   "label": "01 Changing Landscapes of the Uk"
+  },
+  "papers/edexcel/geography-a/gcse/changing-landscapes/01-changing-landscapes-of-the-uk-test-tq.pdf": {
+   "group": "g-x63brg",
+   "label": "01 Changing Landscapes of the Uk"
+  },
+  "papers/edexcel/geography-a/gcse/ecosystems-and-biodiversity/03-ecosystems-biodiversity-management-ms.pdf": {
+   "group": "g-9cqk7o"
+  },
+  "papers/edexcel/geography-a/gcse/ecosystems-and-biodiversity/03-ecosystems-biodiversity-management-revision-notes.pdf": {
+   "group": "g-9cqk7o",
+   "label": "03 Ecosystems Biodiversity Management"
+  },
+  "papers/edexcel/geography-a/gcse/ecosystems-and-biodiversity/03-ecosystems-biodiversity-management-test-tq.pdf": {
+   "group": "g-9cqk7o",
+   "label": "03 Ecosystems Biodiversity Management"
+  },
+  "papers/edexcel/geography-a/gcse/fieldwork/07-geographical-investigations-fieldwork-ms.pdf": {
+   "group": "g-ptf2gc"
+  },
+  "papers/edexcel/geography-a/gcse/fieldwork/07-geographical-investigations-fieldwork-revision-notes.pdf": {
+   "group": "g-ptf2gc",
+   "label": "07 Geographical Investigations Fieldwork"
+  },
+  "papers/edexcel/geography-a/gcse/fieldwork/07-geographical-investigations-fieldwork-test-tq.pdf": {
+   "group": "g-ptf2gc",
+   "label": "07 Geographical Investigations Fieldwork"
+  },
+  "papers/edexcel/geography-a/gcse/global-development/05-global-development-ms.pdf": {
+   "group": "g-da0xug"
+  },
+  "papers/edexcel/geography-a/gcse/global-development/05-global-development-revision-notes.pdf": {
+   "group": "g-da0xug",
+   "label": "05 Global Development"
+  },
+  "papers/edexcel/geography-a/gcse/global-development/05-global-development-test-tq.pdf": {
+   "group": "g-da0xug",
+   "label": "05 Global Development"
+  },
+  "papers/edexcel/geography-a/gcse/resource-management/06-resource-management-ms.pdf": {
+   "group": "g-9ctsge"
+  },
+  "papers/edexcel/geography-a/gcse/resource-management/06-resource-management-revision-notes.pdf": {
+   "group": "g-9ctsge",
+   "label": "06 Resource Management"
+  },
+  "papers/edexcel/geography-a/gcse/resource-management/06-resource-management-test-tq.pdf": {
+   "group": "g-9ctsge",
+   "label": "06 Resource Management"
+  },
+  "papers/edexcel/geography-a/gcse/uk-challenges/08-uk-challenges-ms.pdf": {
+   "group": "g-f1arcs"
+  },
+  "papers/edexcel/geography-a/gcse/uk-challenges/08-uk-challenges-revision-notes.pdf": {
+   "group": "g-f1arcs",
+   "label": "08 Uk Challenges"
+  },
+  "papers/edexcel/geography-a/gcse/uk-challenges/08-uk-challenges-test-tq.pdf": {
+   "group": "g-f1arcs",
+   "label": "08 Uk Challenges"
+  },
+  "papers/edexcel/geography-a/gcse/weather-hazards-and-climate/02-weather-hazards-climate-change-ms.pdf": {
+   "group": "g-kilpdo"
+  },
+  "papers/edexcel/geography-a/gcse/weather-hazards-and-climate/02-weather-hazards-climate-change-revision-notes.pdf": {
+   "group": "g-kilpdo",
+   "label": "02 Weather Hazards Climate Change"
+  },
+  "papers/edexcel/geography-a/gcse/weather-hazards-and-climate/02-weather-hazards-climate-change-test-tq.pdf": {
+   "group": "g-kilpdo",
+   "label": "02 Weather Hazards Climate Change"
   }
  },
- "updatedAt": "2026-12-14T13:29:08.604Z"
+ "updatedAt": "2026-12-14T13:33:56.666Z"
 }
