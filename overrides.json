@@ -1,12 +1,81 @@
 {
  "papers": {
   "papers/aqa/physics/gcse/electricity/02-electricity-ms.pdf": {
-   "group": "g-ay4axc"
+   "group": "g-ay4axc",
+   "label": "02 Electricity H"
   },
   "papers/aqa/physics/gcse/electricity/02-electricity-test-tq.pdf": {
    "group": "g-ay4axc",
-   "label": "02 Electricity"
+   "label": "02 Electricity H"
+  },
+  "papers/aqa/physics/gcse/atomic-structure/04-atomic-structure-h-ms.pdf": {
+   "group": "g-or6m1u"
+  },
+  "papers/aqa/physics/gcse/atomic-structure/04-atomic-structure-test-h-tq.pdf": {
+   "group": "g-or6m1u",
+   "label": "04 Atomic Structure H"
+  },
+  "papers/aqa/physics/gcse/fields/09-fields-h-ms.pdf": {
+   "group": "g-y7yo85"
+  },
+  "papers/aqa/physics/gcse/fields/09-fields-test-h-tq.pdf": {
+   "group": "g-y7yo85",
+   "label": "09 Fields H"
+  },
+  "papers/aqa/physics/gcse/forces/05-forces-h-ms.pdf": {
+   "group": "g-88olp6"
+  },
+  "papers/aqa/physics/gcse/forces/05-forces-test-h-tq.pdf": {
+   "group": "g-88olp6",
+   "label": "05 Forces H"
+  },
+  "papers/aqa/physics/gcse/magnetism-and-electromagnetism/07-magnetism-electromagnetism-h-ms.pdf": {
+   "group": "g-fnewkp"
+  },
+  "papers/aqa/physics/gcse/magnetism-and-electromagnetism/07-magnetism-electromagnetism-test-h-tq.pdf": {
+   "group": "g-fnewkp",
+   "label": "07 Magnetism Electromagnetism H"
+  },
+  "papers/aqa/physics/gcse/paper-1-with-waves/paper-1-with-waves-h-higher-triple-qp.pdf": {
+   "label": "Paper 1 – With Waves H"
+  },
+  "papers/aqa/physics/gcse/paper-1-with-waves/paper-1-with-waves-h-higher-triple-ms.pdf": {
+   "label": "Paper 1 – With Waves H"
+  },
+  "papers/aqa/physics/gcse/particle-model-of-matter/03-particle-model-of-matter-h-ms.pdf": {
+   "group": "g-8szzn1"
+  },
+  "papers/aqa/physics/gcse/particle-model-of-matter/03-particle-model-of-matter-test-h-tq.pdf": {
+   "group": "g-8szzn1",
+   "label": "03 Particle Model of Matter H"
+  },
+  "papers/aqa/physics/gcse/space-physics/08-space-h-ms.pdf": {
+   "group": "g-l9qj15"
+  },
+  "papers/aqa/physics/gcse/space-physics/08-space-test-h-tq.pdf": {
+   "group": "g-l9qj15",
+   "label": "08 Space H"
+  },
+  "papers/aqa/physics/gcse/energy/energy-energy-higher-qp-qp.pdf": {
+   "label": "01 Energy H"
+  },
+  "papers/aqa/physics/gcse/energy/energy-energy-higher-ms-ms.pdf": {
+   "label": "01 Energy H"
+  },
+  "papers/aqa/physics/gcse/thermal-physics/10-thermal-test-h-tq.pdf": {
+   "group": "g-x5h92y"
+  },
+  "papers/aqa/physics/gcse/thermal-physics/10-thermal-h-ms.pdf": {
+   "group": "g-x5h92y",
+   "label": "10 Thermal Test H"
+  },
+  "papers/aqa/physics/gcse/waves/06-waves-h-ms.pdf": {
+   "group": "g-cv8f3k"
+  },
+  "papers/aqa/physics/gcse/waves/06-waves-test-h-tq.pdf": {
+   "group": "g-cv8f3k",
+   "label": "06 Waves H"
   }
  },
- "updatedAt": "2026-12-14T11:23:47.702Z"
+ "updatedAt": "2026-12-14T11:45:33.047Z"
 }
