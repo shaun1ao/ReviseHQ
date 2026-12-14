@@ -29,7 +29,19 @@ You don't need to remember any of this: **Admin → Add papers** works out the p
 4. Click **Open this folder on GitHub**. Then drag in the files, which you can get already renamed with **Download renamed files**, and click **Commit changes**.
 5. About a minute later the site has rebuilt and the papers are live.
 
-To rename or delete a paper, edit or delete the file on GitHub.
+**Faster: connect GitHub once** (Admin → *Connect GitHub*) and an **Upload to GitHub** button appears. The page then uploads the renamed files into the right folders for you.
+
+## Editing papers after they're added (Admin → Manage)
+
+- **Rename:** click a row's title and type a new display name.
+- **Combine:** tick two or more files (e.g. a question paper and its mark scheme) → **Combine into one row**. Use **Separate** to split them again.
+- **Change details:** **Edit details** lets you change the type, level, topic, year, series and paper number.
+- **Hide:** removes a paper from the website but keeps the file on GitHub. Tick *Show hidden* to bring it back.
+- **Delete:** permanently removes the file from GitHub.
+
+Edits are staged first. Press **Save to GitHub** in the bar at the bottom to save them all in one go. They're stored in `overrides.json` in your repo, and students see them about a minute later.
+
+Pairing is automatic when the question paper and mark scheme are in the same folder with the same name apart from `-qp` / `-ms`, or when they have the same year, series and paper. Use **Combine** for anything else.
 
 ---
 
@@ -40,7 +52,8 @@ To rename or delete a paper, edit or delete the file on GitHub.
 3. **Edit `js/config.js`:**
    - `github.owner` / `github.repo`: these switch on the one-click "Open on GitHub" links.
    - `adminPasswordHash`: the first time you visit `#/admin` you create a password, and the page shows a hash. Paste it here and commit, so the password works on every device.
-4. *(Optional)* **Firebase login instead of a password:** paste your Firebase web config into `config.firebase`, add your email to `adminEmails`, and enable Email/Password sign-in in Firebase Console → Authentication. With GitHub hosting the files, Firebase is only used for this login.
+4. **Connect GitHub** (needed for Manage → Save, Delete and one-click uploads). In the admin page, go to **Connect GitHub** and follow the steps to make a *fine-grained token* with **Contents: Read and write** on this repo only. The token is saved only in that browser, so don't do this on a shared computer.
+5. *(Optional)* **Firebase login instead of a password:** paste your Firebase web config into `config.firebase`, add your email to `adminEmails`, and enable Email/Password sign-in in Firebase Console → Authentication. With GitHub hosting the files, Firebase is only used for this login.
 
 ### Running it on your computer
 
@@ -70,4 +83,6 @@ Tips: compress big scanned PDFs before uploading (e.g. ilovepdf.com, or Preview 
 | `js/source.js` | Loads `papers.json` (or the GitHub API as a fallback) |
 | `js/taxonomy.js` | Default boards, subjects, topics and filename auto-detection |
 | `js/auth.js` | Admin login (password or Firebase) |
+| `js/github.js` | Saves edits, uploads and deletes through the GitHub API |
+| `overrides.json` | Your edits: display names, combined rows, hidden papers |
 | `scripts/build-index.mjs` | Scans `papers/` and writes `papers.json` |
