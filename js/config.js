@@ -23,7 +23,7 @@ export const config = {
   // ── Admin login ────────────────────────────────────────────
   // Option A (default): a password. First visit to /#/admin lets you create
   // one and shows you a hash — paste it here so it works on every device.
-  adminPasswordHash: '',
+  adminPasswordHash: '220fb8bbeb1592acd3f6c8b251b4b9fd4d47004c88d52160a33b5a0e8b79f31b',
 
   // Option B: Firebase Auth (email + password). Paste your Firebase web
   // config to switch the admin login to Firebase. Nothing else uses Firebase.
