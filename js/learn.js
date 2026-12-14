@@ -387,6 +387,7 @@ export async function assignmentPage(cid, aid) {
   ${a.type === 'topic' ? X.rowsHTML(papers, { board: false, subject: false, emptyText: 'No papers in this topic yet.' }, { byYear: true })
     : quiz ? `<a class="card quiz-launch" href="#/quiz/${quiz.id}?c=${cid}&a=${aid}"><div><b>${esc(quiz.title)}</b><div class="muted small">${X.plural(quiz.count, 'question')}${quiz.description ? ' · ' + esc(quiz.description) : ''}</div></div><span class="btn">${owner ? 'Preview quiz' : mySub ? 'See my result' : 'Start quiz'} →</span></a>`
       : `<div class="empty"><p>This quiz has been removed.</p></div>`}
+  ${owner && a.type === 'quiz' && quiz ? `<div id="quiz-stats"></div>` : ''}
   ${owner ? `<div class="card sec"><div class="sec-h"><h3>Students</h3><span class="muted small" id="sub-count"></span></div><div id="subs" class="table"><div class="loading"><div class="spinner"></div></div></div></div>
     <form data-form="l-edithw" data-c="${cid}" data-a="${aid}" class="card sec inline-card wrap">
       <label class="field"><span>Due</span><input type="datetime-local" name="due" value="${new Date(a.dueAt - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16)}"></label>
@@ -404,7 +405,108 @@ export async function assignmentPage(cid, aid) {
       return `<div class="trow"><span class="avatar">${esc(initials(r.name))}</span><div class="grow"><b>${esc(r.name)}</b><div class="muted small">${s ? 'Handed in ' + fmtDate(s.submittedAt) + (s.submittedAt > a.dueAt ? ' · <b class="late">late</b>' : '') : 'Not handed in'}</div></div>
         ${s ? `<span class="badge ok">${a.type === 'quiz' ? `${s.score}/${s.total} · ${Math.round(100 * s.score / (s.total || 1))}%` : 'Done ✓'}</span><button class="btn ghost xs" data-l="reset-sub" data-c="${cid}" data-a="${aid}" data-uid="${uid}" title="Let them do it again">Reset</button>` : a.dueAt < now ? '<span class="badge err">Missing</span>' : ''}</div>`;
     }).join('') || '<p class="muted pad">No students in this class yet.</p>';
+    if (a.type === 'quiz' && quiz) {
+      const key = DB.keyToArray(await DB.getQuizKey(quiz.id).catch(() => null), quiz.questions.length);
+      S().qstats = { quiz, key, subs, roster, sort: 'order' };
+      drawQuizStats();
+    }
   }
+}
+
+// ── class quiz analytics (teacher) ───────────────────────────
+const ansArr = (answers, n) => Array.isArray(answers) ? answers : Array.from({ length: n }, (_, i) => answers?.[String(i)] || []);
+const pctOf = (n, d) => (d ? Math.round(100 * n / d) : 0);
+const level = p => (p >= 75 ? ['Easy', 'easy'] : p >= 40 ? ['Medium', 'mid'] : ['Hard', 'hard']);
+
+function quizStats({ quiz, key, subs }) {
+  const n = quiz.questions.length;
+  const rows = subs.map(s => ({ ...s, ans: ansArr(s.answers, n) }));
+  const questions = quiz.questions.map((q, i) => {
+    const counts = q.options.map(() => 0);
+    let right = 0, skipped = 0, partial = 0;
+    const wrongPicks = {};
+    rows.forEach(r => {
+      const pick = r.ans[i] || [];
+      if (!pick.length) skipped++;
+      pick.forEach(j => { if (counts[j] != null) counts[j]++; });
+      if (sameSet(pick, key[i])) right++;
+      else if (key[i].length > 1 && pick.length && pick.every(j => key[i].includes(j))) partial++;
+      else pick.filter(j => !key[i].includes(j)).forEach(j => { wrongPicks[j] = (wrongPicks[j] || 0) + 1; });
+    });
+    const topWrong = Object.entries(wrongPicks).sort((x, y) => y[1] - x[1])[0];
+    return { i, q, counts, right, skipped, partial, pct: pctOf(right, rows.length), topWrong: topWrong ? { j: +topWrong[0], n: topWrong[1] } : null };
+  });
+  const scores = rows.map(r => pctOf(r.score, r.total || n)).sort((x, y) => x - y);
+  const mid = scores.length >> 1;
+  return {
+    rows, questions,
+    avg: scores.length ? Math.round(scores.reduce((x, y) => x + y, 0) / scores.length) : 0,
+    median: scores.length ? (scores.length % 2 ? scores[mid] : Math.round((scores[mid - 1] + scores[mid]) / 2)) : 0,
+    hi: scores.length ? scores[scores.length - 1] : 0, lo: scores.length ? scores[0] : 0,
+  };
+}
+
+function drawQuizStats() {
+  const el = X.$('#quiz-stats'), qs = S().qstats;
+  if (!el || !qs) return;
+  const { quiz, key, roster, sort } = qs;
+  const st = quizStats(qs);
+  const L = String.fromCharCode;
+  if (!st.rows.length) {
+    el.innerHTML = `<div class="card sec"><h3>Class results</h3><p class="muted">No one has handed in yet. Results per question will show here as students finish.</p></div>`;
+    return;
+  }
+  const ordered = sort === 'hard' ? [...st.questions].sort((x, y) => x.pct - y.pct || x.i - y.i) : st.questions;
+  const hardest = [...st.questions].sort((x, y) => x.pct - y.pct).slice(0, 3).filter(x => x.pct < 75);
+  const easiest = [...st.questions].sort((x, y) => y.pct - x.pct).slice(0, 3).filter(x => x.pct >= 75);
+  const chip = x => `<a class="qchip ${level(x.pct)[1]}" href="#qs-${x.i}" data-l="qs-jump" data-i="${x.i}"><b>Q${x.i + 1}</b> ${x.pct}%</a>`;
+  const byUid = Object.fromEntries(st.rows.map(r => [r.uid, r]));
+  const names = Object.fromEntries(roster.map(([uid, r]) => [uid, r.name]));
+  const students = st.rows.slice().sort((x, y) => (y.score - x.score) || String(names[x.uid] || x.name).localeCompare(names[y.uid] || y.name));
+
+  el.innerHTML = `
+  <div class="card sec">
+    <div class="sec-h"><h3>Class results</h3><span class="muted small">${st.rows.length} of ${roster.length} handed in</span></div>
+    <div class="stat-tiles">
+      <div class="tile"><span>Class average</span><b>${st.avg}%</b></div>
+      <div class="tile"><span>Median</span><b>${st.median}%</b></div>
+      <div class="tile"><span>Highest</span><b>${st.hi}%</b></div>
+      <div class="tile"><span>Lowest</span><b>${st.lo}%</b></div>
+    </div>
+    <div class="qs-split">
+      <div><h4>😬 Found hardest</h4><div class="qchips">${hardest.map(chip).join('') || '<span class="muted small">Nothing below 75% — nice!</span>'}</div></div>
+      <div><h4>😀 Found easiest</h4><div class="qchips">${easiest.map(chip).join('') || '<span class="muted small">No question above 75% yet</span>'}</div></div>
+    </div>
+  </div>
+
+  <div class="card sec">
+    <div class="sec-h"><h3>Who got what</h3><span class="muted small">✓ correct · ✗ wrong · – skipped</span></div>
+    <div class="matrix-wrap"><table class="matrix">
+      <thead><tr><th class="m-name">Student</th><th>Score</th>${st.questions.map(x => `<th class="m-q ${level(x.pct)[1]}" title="${x.pct}% correct"><a href="#qs-${x.i}" data-l="qs-jump" data-i="${x.i}">Q${x.i + 1}</a></th>`).join('')}</tr></thead>
+      <tbody>${students.map(r => `<tr><td class="m-name">${esc(names[r.uid] || r.name)}</td><td class="m-score">${pctOf(r.score, r.total || quiz.questions.length)}%</td>${
+        r.ans.map((pick, i) => !pick.length ? '<td class="m-c skip">–</td>' : sameSet(pick, key[i]) ? '<td class="m-c ok">✓</td>' : `<td class="m-c bad" title="Picked ${pick.map(j => L(65 + j)).join(', ')}">✗</td>`).join('')}</tr>`).join('')}
+      </tbody>
+      <tfoot><tr><td class="m-name">% correct</td><td class="m-score">${st.avg}%</td>${st.questions.map(x => `<td class="m-pct ${level(x.pct)[1]}">${x.pct}</td>`).join('')}</tr></tfoot>
+    </table></div>
+    ${roster.length > st.rows.length ? `<p class="muted small">Not handed in yet: ${roster.filter(([uid]) => !byUid[uid]).map(([, r]) => esc(r.name)).join(', ')}</p>` : ''}
+  </div>
+
+  <div class="sec-h qs-head"><h3>Question by question</h3>
+    <div class="seg-tabs small-tabs"><a href="javascript:void 0" class="${sort === 'order' ? 'on' : ''}" data-l="qs-sort" data-v="order">Quiz order</a><a href="javascript:void 0" class="${sort === 'hard' ? 'on' : ''}" data-l="qs-sort" data-v="hard">Hardest first</a></div></div>
+  <div class="qs-list">${ordered.map(x => {
+    const [lv, cls] = level(x.pct);
+    return `<div class="card qstat" id="qs-${x.i}">
+      <div class="qstat-h"><span class="qnum">${x.i + 1}</span><b class="grow">${esc(x.q.text)}</b><span class="diff ${cls}">${lv}</span></div>
+      <div class="qstat-bar"><div class="bar"><i class="${cls}" style="width:${x.pct}%"></i></div><span><b>${x.pct}%</b> correct · ${x.right}/${st.rows.length}${x.skipped ? ` · ${x.skipped} skipped` : ''}</span></div>
+      <div class="dist">${x.q.options.map((o, j) => {
+        const correct = key[x.i].includes(j);
+        return `<div class="dist-row ${correct ? 'correct' : ''}"><span class="opt-letter">${L(65 + j)}</span><span class="dist-t">${esc(o)}${correct ? ' <em>✓ correct</em>' : ''}</span>
+          <div class="bar sm"><i style="width:${pctOf(x.counts[j], st.rows.length)}%"></i></div><span class="dist-n">${x.counts[j]} · ${pctOf(x.counts[j], st.rows.length)}%</span></div>`;
+      }).join('')}</div>
+      ${x.partial ? `<p class="qstat-tip">🧩 ${X.plural(x.partial, 'student')} only picked some of the ${key[x.i].length} correct answers.</p>` : ''}
+      ${x.topWrong && x.pct < 75 ? `<p class="qstat-tip">💡 Most common wrong answer: <b>${L(65 + x.topWrong.j)}</b> (${esc(x.q.options[x.topWrong.j])}) — picked by ${X.plural(x.topWrong.n, 'student')}.</p>` : ''}
+    </div>`;
+  }).join('')}</div>`;
 }
 
 // ── quizzes (students & teachers) ────────────────────────────
@@ -642,6 +744,8 @@ function bindEvents() {
       if (a === 'reset-sub' && confirm('Clear this hand-in so the student can do it again?')) { await DB.resetSubmission(t.dataset.c, t.dataset.a, t.dataset.uid); X.toast('Reset'); X.route(); }
       if (a === 'del-hw' && confirm('Delete this homework and all hand-ins?')) { await DB.deleteAssignment(t.dataset.c, t.dataset.a); X.toast('Homework deleted'); location.hash = `#/class/${t.dataset.c}`; }
       if (a === 'retake') X.route();
+      if (a === 'qs-sort') { ev.preventDefault(); s.qstats.sort = t.dataset.v; drawQuizStats(); X.$('.qs-head')?.scrollIntoView({ block: 'start' }); }
+      if (a === 'qs-jump') { ev.preventDefault(); const c = X.$('#qs-' + t.dataset.i); c?.scrollIntoView({ behavior: 'smooth', block: 'center' }); c?.classList.add('flash'); setTimeout(() => c?.classList.remove('flash'), 1200); }
       // quiz builder
       const e = s.qe, qi = +t.dataset.qi, oj = +t.dataset.oj;
       if (a === 'q-add') { e.questions.push(blankQ()); redrawEditor(); setTimeout(() => X.$$('#qe-list textarea').pop()?.focus(), 30); }
