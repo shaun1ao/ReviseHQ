@@ -8,8 +8,8 @@ export const config = {
   // Used for "Open upload page on GitHub" links, and as a fallback
   // to list files if papers.json hasn't been built yet.
   github: {
-    owner: '',      // your GitHub username, e.g. 'shantanu'
-    repo: '',       // e.g. 'revisehq'
+    owner: 'shaun1ao',      // your GitHub username, e.g. 'shantanu'
+    repo: 'ReviseHQ',       // e.g. 'revisehq'
     branch: 'main',
   },
 
