@@ -1,3 +1,147 @@
 {
- "papers": {}
+ "papers": {
+  "papers/aqa/biology/gcse/bioenergetics/04-bioenergetics-ms.pdf": {
+   "group": "g-eypvm6",
+   "label": "04 Bioenergetics - H"
+  },
+  "papers/aqa/biology/gcse/bioenergetics/04-bioenergetics-test-tq.pdf": {
+   "group": "g-eypvm6",
+   "label": "04 Bioenergetics - H"
+  },
+  "papers/aqa/biology/gcse/cell-biology/01-cell-ms.pdf": {
+   "group": "g-rmp11i",
+   "label": "01 Cell - H"
+  },
+  "papers/aqa/biology/gcse/cell-biology/01-cell-test-tq.pdf": {
+   "group": "g-rmp11i",
+   "label": "01 Cell - H"
+  },
+  "papers/aqa/biology/gcse/ecology/08-ecology-ms.pdf": {
+   "group": "g-54dkrr",
+   "label": "08 Ecology - H"
+  },
+  "papers/aqa/biology/gcse/ecology/08-ecology-test-tq.pdf": {
+   "group": "g-54dkrr",
+   "label": "08 Ecology - H"
+  },
+  "papers/aqa/biology/gcse/evolution/07-evolution-ms.pdf": {
+   "group": "g-uodm57",
+   "label": "07 Evolution - H"
+  },
+  "papers/aqa/biology/gcse/evolution/07-evolution-test-tq.pdf": {
+   "group": "g-uodm57",
+   "label": "07 Evolution - H"
+  },
+  "papers/aqa/biology/gcse/homeostasis-and-response/05-homeostasis-response-ms.pdf": {
+   "group": "g-rn4sx6",
+   "label": "05 Homeostasis Response - H"
+  },
+  "papers/aqa/biology/gcse/homeostasis-and-response/05-homeostasis-response-test-tq.pdf": {
+   "group": "g-rn4sx6",
+   "label": "05 Homeostasis Response - H"
+  },
+  "papers/aqa/biology/gcse/infection-and-response/03-infection-response-ms.pdf": {
+   "group": "g-zbhaja",
+   "label": "03 Infection Response - H"
+  },
+  "papers/aqa/biology/gcse/infection-and-response/03-infection-response-test-tq.pdf": {
+   "group": "g-zbhaja",
+   "label": "03 Infection Response - H"
+  },
+  "papers/aqa/biology/gcse/inheritance-and-variation/06-inheritance-variation-ms.pdf": {
+   "group": "g-gme4jg",
+   "label": "06 Inheritance Variation - H"
+  },
+  "papers/aqa/biology/gcse/inheritance-and-variation/06-inheritance-variation-test-tq.pdf": {
+   "group": "g-gme4jg",
+   "label": "06 Inheritance Variation - H"
+  },
+  "papers/aqa/biology/gcse/organisation/02-organisation-ms.pdf": {
+   "group": "g-m227zy",
+   "label": "02 Organisation - H"
+  },
+  "papers/aqa/biology/gcse/organisation/02-organisation-test-tq.pdf": {
+   "group": "g-m227zy",
+   "label": "02 Organisation - H"
+  },
+  "papers/aqa/physics/gcse/atomic-structure/04-atomic-structure-h-ms.pdf": {
+   "group": "g-csn22b",
+   "label": "04 Atomic Structure - H"
+  },
+  "papers/aqa/physics/gcse/atomic-structure/04-atomic-structure-test-h-tq.pdf": {
+   "group": "g-csn22b",
+   "label": "04 Atomic Structure - H"
+  },
+  "papers/aqa/physics/gcse/electricity/02-electricity-ms.pdf": {
+   "group": "g-880qfg",
+   "label": "02 Electricity - H"
+  },
+  "papers/aqa/physics/gcse/electricity/02-electricity-test-tq.pdf": {
+   "group": "g-880qfg",
+   "label": "02 Electricity - H"
+  },
+  "papers/aqa/physics/gcse/fields/09-fields-test-h-tq.pdf": {
+   "group": "g-64ojws",
+   "label": "09 Fields - H"
+  },
+  "papers/aqa/physics/gcse/fields/09-fields-h-ms.pdf": {
+   "group": "g-64ojws",
+   "label": "09 Fields - H"
+  },
+  "papers/aqa/physics/gcse/energy/energy-energy-higher-qp-qp.pdf": {
+   "label": "Energy - H"
+  },
+  "papers/aqa/physics/gcse/energy/energy-energy-higher-ms-ms.pdf": {
+   "label": "Energy - H"
+  },
+  "papers/aqa/physics/gcse/forces/05-forces-test-h-tq.pdf": {
+   "group": "g-9t3pap",
+   "label": "05 Forces Test - H"
+  },
+  "papers/aqa/physics/gcse/forces/05-forces-h-ms.pdf": {
+   "group": "g-9t3pap",
+   "label": "05 Forces Test - H"
+  },
+  "papers/aqa/physics/gcse/magnetism-and-electromagnetism/07-magnetism-electromagnetism-h-ms.pdf": {
+   "group": "g-9vvalj",
+   "label": "07 Magnetism Electromagnetism -  H"
+  },
+  "papers/aqa/physics/gcse/magnetism-and-electromagnetism/07-magnetism-electromagnetism-test-h-tq.pdf": {
+   "group": "g-9vvalj",
+   "label": "07 Magnetism Electromagnetism -  H"
+  },
+  "papers/aqa/physics/gcse/particle-model-of-matter/03-particle-model-of-matter-h-ms.pdf": {
+   "group": "g-sl4t88",
+   "label": "03 Particle Model of Matter - H"
+  },
+  "papers/aqa/physics/gcse/particle-model-of-matter/03-particle-model-of-matter-test-h-tq.pdf": {
+   "group": "g-sl4t88",
+   "label": "03 Particle Model of Matter - H"
+  },
+  "papers/aqa/physics/gcse/space-physics/08-space-h-ms.pdf": {
+   "group": "g-3b4v7k",
+   "label": "08 Space - H"
+  },
+  "papers/aqa/physics/gcse/space-physics/08-space-test-h-tq.pdf": {
+   "group": "g-3b4v7k",
+   "label": "08 Space - H"
+  },
+  "papers/aqa/physics/gcse/thermal-physics/10-thermal-h-ms.pdf": {
+   "group": "g-vgooh8",
+   "label": "10 Thermal - H"
+  },
+  "papers/aqa/physics/gcse/thermal-physics/10-thermal-test-h-tq.pdf": {
+   "group": "g-vgooh8",
+   "label": "10 Thermal - H"
+  },
+  "papers/aqa/physics/gcse/waves/06-waves-h-ms.pdf": {
+   "group": "g-49avol",
+   "label": "06 Waves - H"
+  },
+  "papers/aqa/physics/gcse/waves/06-waves-test-h-tq.pdf": {
+   "group": "g-49avol",
+   "label": "06 Waves - H"
+  }
+ },
+ "updatedAt": "2026-12-14T13:14:51.910Z"
 }
