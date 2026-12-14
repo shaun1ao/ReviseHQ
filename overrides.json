@@ -330,7 +330,95 @@
   "papers/edexcel/maths/gcse/trigonometry/05-trigonometry-test-tq.pdf": {
    "group": "g-w8ele2",
    "label": "05 Trigonometry"
+  },
+  "papers/aqa/computer-science/gcse/algorithms/01-fundamentals-of-algorithms-ms.pdf": {
+   "group": "g-zdbuo3"
+  },
+  "papers/aqa/computer-science/gcse/algorithms/01-fundamentals-of-algorithms-revision-notes.pdf": {
+   "group": "g-zdbuo3",
+   "label": "01 Fundamentals of Algorithms"
+  },
+  "papers/aqa/computer-science/gcse/algorithms/01-fundamentals-of-algorithms-test-tq.pdf": {
+   "group": "g-zdbuo3",
+   "label": "01 Fundamentals of Algorithms"
+  },
+  "papers/aqa/computer-science/gcse/computer-systems/04-computer-systems-ms.pdf": {
+   "group": "g-1zyssc"
+  },
+  "papers/aqa/computer-science/gcse/computer-systems/04-computer-systems-revision-notes.pdf": {
+   "group": "g-1zyssc",
+   "label": "04 Computer Systems"
+  },
+  "papers/aqa/computer-science/gcse/computer-systems/04-computer-systems-test-tq.pdf": {
+   "group": "g-1zyssc",
+   "label": "04 Computer Systems"
+  },
+  "papers/aqa/computer-science/gcse/cyber-security/06-cyber-security-ms.pdf": {
+   "group": "g-68jf3k"
+  },
+  "papers/aqa/computer-science/gcse/cyber-security/06-cyber-security-revision-notes.pdf": {
+   "group": "g-68jf3k",
+   "label": "06 Cyber Security"
+  },
+  "papers/aqa/computer-science/gcse/cyber-security/06-cyber-security-test-tq.pdf": {
+   "group": "g-68jf3k",
+   "label": "06 Cyber Security"
+  },
+  "papers/aqa/computer-science/gcse/data-representation/03-data-representation-ms.pdf": {
+   "group": "g-2dl5s5"
+  },
+  "papers/aqa/computer-science/gcse/data-representation/03-data-representation-revision-notes.pdf": {
+   "group": "g-2dl5s5",
+   "label": "03 Data Representation"
+  },
+  "papers/aqa/computer-science/gcse/data-representation/03-data-representation-test-tq.pdf": {
+   "group": "g-2dl5s5",
+   "label": "03 Data Representation"
+  },
+  "papers/aqa/computer-science/gcse/databases-and-sql/07-relational-databases-sql-ms.pdf": {
+   "group": "g-7ukdy5"
+  },
+  "papers/aqa/computer-science/gcse/databases-and-sql/07-relational-databases-sql-revision-notes.pdf": {
+   "group": "g-7ukdy5",
+   "label": "07 Relational Databases Sql"
+  },
+  "papers/aqa/computer-science/gcse/databases-and-sql/07-relational-databases-sql-test-tq.pdf": {
+   "group": "g-7ukdy5",
+   "label": "07 Relational Databases Sql"
+  },
+  "papers/aqa/computer-science/gcse/ethics-and-law/08-ethical-legal-environmental-impacts-ms.pdf": {
+   "group": "g-rmgcnw"
+  },
+  "papers/aqa/computer-science/gcse/ethics-and-law/08-ethical-legal-environmental-impacts-revision-notes.pdf": {
+   "group": "g-rmgcnw",
+   "label": "08 Ethical Legal Environmental Impacts"
+  },
+  "papers/aqa/computer-science/gcse/ethics-and-law/08-ethical-legal-environmental-impacts-test-tq.pdf": {
+   "group": "g-rmgcnw",
+   "label": "08 Ethical Legal Environmental Impacts"
+  },
+  "papers/aqa/computer-science/gcse/networks/05-computer-networks-ms.pdf": {
+   "group": "g-d5uyjv"
+  },
+  "papers/aqa/computer-science/gcse/networks/05-computer-networks-revision-notes.pdf": {
+   "group": "g-d5uyjv",
+   "label": "05 Computer Networks"
+  },
+  "papers/aqa/computer-science/gcse/networks/05-computer-networks-test-tq.pdf": {
+   "group": "g-d5uyjv",
+   "label": "05 Computer Networks"
+  },
+  "papers/aqa/computer-science/gcse/programming/02-programming-ms.pdf": {
+   "group": "g-uwnbmi"
+  },
+  "papers/aqa/computer-science/gcse/programming/02-programming-revision-notes.pdf": {
+   "group": "g-uwnbmi",
+   "label": "02 Programming"
+  },
+  "papers/aqa/computer-science/gcse/programming/02-programming-test-tq.pdf": {
+   "group": "g-uwnbmi",
+   "label": "02 Programming"
   }
  },
- "updatedAt": "2026-12-14T13:24:59.313Z"
+ "updatedAt": "2026-12-14T13:29:08.604Z"
 }
