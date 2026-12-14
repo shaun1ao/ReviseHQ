@@ -141,7 +141,84 @@
   "papers/aqa/physics/gcse/waves/06-waves-test-h-tq.pdf": {
    "group": "g-49avol",
    "label": "06 Waves - H"
+  },
+  "papers/edexcel/economics/gcse/development/07-development-ms.pdf": {
+   "group": "g-gfeqe9"
+  },
+  "papers/edexcel/economics/gcse/development/07-development-revision-notes.pdf": {
+   "group": "g-gfeqe9",
+   "label": "07 Development"
+  },
+  "papers/edexcel/economics/gcse/development/07-development-test-tq.pdf": {
+   "group": "g-gfeqe9",
+   "label": "07 Development"
+  },
+  "papers/edexcel/economics/gcse/fiscal-and-monetary-policy/05-fiscal-monetary-policy-ms.pdf": {
+   "group": "g-jcotur"
+  },
+  "papers/edexcel/economics/gcse/fiscal-and-monetary-policy/05-fiscal-monetary-policy-revision-notes.pdf": {
+   "group": "g-jcotur",
+   "label": "05 Fiscal Monetary Policy"
+  },
+  "papers/edexcel/economics/gcse/fiscal-and-monetary-policy/05-fiscal-monetary-policy-test-tq.pdf": {
+   "group": "g-jcotur",
+   "label": "05 Fiscal Monetary Policy"
+  },
+  "papers/edexcel/economics/gcse/international-trade/06-international-trade-ms.pdf": {
+   "group": "g-oh5vd5"
+  },
+  "papers/edexcel/economics/gcse/international-trade/06-international-trade-revision-notes.pdf": {
+   "group": "g-oh5vd5",
+   "label": "06 International Trade"
+  },
+  "papers/edexcel/economics/gcse/international-trade/06-international-trade-test-tq.pdf": {
+   "group": "g-oh5vd5",
+   "label": "06 International Trade"
+  },
+  "papers/edexcel/economics/gcse/labour-markets/03-labour-markets-ms.pdf": {
+   "group": "g-lkjn0h"
+  },
+  "papers/edexcel/economics/gcse/labour-markets/03-labour-markets-revision-notes.pdf": {
+   "group": "g-lkjn0h",
+   "label": "03 Labour Markets"
+  },
+  "papers/edexcel/economics/gcse/labour-markets/03-labour-markets-test-tq.pdf": {
+   "group": "g-lkjn0h",
+   "label": "03 Labour Markets"
+  },
+  "papers/edexcel/economics/gcse/macroeconomic-objectives/04-macroeconomic-objectives-ms.pdf": {
+   "group": "g-50430z"
+  },
+  "papers/edexcel/economics/gcse/macroeconomic-objectives/04-macroeconomic-objectives-revision-notes.pdf": {
+   "group": "g-50430z",
+   "label": "04 Macroeconomic Objectives"
+  },
+  "papers/edexcel/economics/gcse/macroeconomic-objectives/04-macroeconomic-objectives-test-tq.pdf": {
+   "group": "g-50430z",
+   "label": "04 Macroeconomic Objectives"
+  },
+  "papers/edexcel/economics/gcse/market-failure/02-market-failure-ms.pdf": {
+   "group": "g-pooqu2"
+  },
+  "papers/edexcel/economics/gcse/market-failure/02-market-failure-revision-notes.pdf": {
+   "group": "g-pooqu2",
+   "label": "02 Market Failure"
+  },
+  "papers/edexcel/economics/gcse/market-failure/02-market-failure-test-tq.pdf": {
+   "group": "g-pooqu2",
+   "label": "02 Market Failure"
+  },
+  "papers/edexcel/economics/gcse/markets/01-markets-ms.pdf": {
+   "group": "g-bppqb8"
+  },
+  "papers/edexcel/economics/gcse/markets/01-markets-revision-notes.pdf": {
+   "group": "g-bppqb8",
+   "label": "01 Markets"
+  },
+  "papers/edexcel/economics/gcse/markets/01-markets-test-tq.pdf": {
+   "group": "g-bppqb8",
+   "label": "01 Markets"
   }
  },
- "updatedAt": "2026-12-14T13:14:51.910Z"
+ "updatedAt": "2026-12-14T13:23:54.690Z"
 }
