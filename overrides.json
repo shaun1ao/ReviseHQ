@@ -242,17 +242,16 @@
    "label": "08 Calculus"
   },
   "papers/edexcel/maths/gcse/calculus/09-vectors-ms.pdf": {
-   "group": "g-va97vj"
+   "group": "g-va97vj",
+   "topic": "vectors"
   },
   "papers/edexcel/maths/gcse/vectors/09-vectors-test-tq.pdf": {
    "group": "g-va97vj",
-   "label": "09 Vectors",
-   "topic": "calculus"
+   "label": "09 Vectors"
   },
   "papers/edexcel/maths/gcse/vectors/09-vectors-revision-notes.pdf": {
    "group": "g-va97vj",
-   "label": "09 Vectors",
-   "topic": "calculus"
+   "label": "09 Vectors"
   },
   "papers/edexcel/maths/gcse/geometry-and-measures/04-geometry-measures-ms.pdf": {
    "group": "g-xsmzdj"
@@ -508,5 +507,5 @@
    "label": "02 Weather Hazards Climate Change"
   }
  },
- "updatedAt": "2026-12-14T13:33:56.666Z"
+ "updatedAt": "2026-12-14T13:35:38.632Z"
 }
