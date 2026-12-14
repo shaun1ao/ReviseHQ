@@ -86,3 +86,26 @@ Tips: compress big scanned PDFs before uploading (e.g. ilovepdf.com, or Preview 
 | `js/github.js` | Saves edits, uploads and deletes through the GitHub API |
 | `overrides.json` | Your edits: display names, combined rows, hidden papers |
 | `scripts/build-index.mjs` | Scans `papers/` and writes `papers.json` |
+
+## Accounts, classes & quizzes (Firebase)
+
+Everyone needs an account (email/password or Google) to use the site. People pick **Student** or **Teacher** when they sign up.
+
+- **Teachers**: Classes → create a class → add courses (e.g. AQA · Physics · GCSE) → add students (join code, or by email) → set homework (a topic's papers, or a quiz) with a due date. Tick *Lock mark schemes until the due date* to hide those mark schemes from the class's students everywhere on the site until it's due.
+- **Students**: Classes → enter the class code → see homework, mark it done or take the quiz (one hand-in).
+- **Site owner**: the *Admin login* link at the bottom of every page (same password as before). The **Quizzes** tab builds multiple-choice quizzes (2–6 options, any number correct), or imports them from text:
+
+```
+question | number of options | option 1 | … | option N | correct answer(s)
+What is the unit of energy? | 4 | Joule | Watt | Newton | Pascal | A
+Which are renewable? | 4 | Wind | Coal | Solar | Gas | A; C
+```
+
+### One-time Firebase setup
+1. Authentication → Sign-in method → enable **Email/Password** and **Google**.
+2. Authentication → Settings → Authorised domains → add `shaun1ao.github.io`.
+3. Firestore Database → Rules → paste the contents of `firestore.rules` → Publish.
+4. Sign up on the site, open Admin → Quizzes, and copy the user ID it shows. In Firestore create collection `admins`, document ID = that user ID, any field (e.g. `name`). This lets that account save quizzes.
+
+### Limits (no paid backend)
+Mark-scheme locks and quiz answer keys are enforced in the browser. PDFs are public files, so a determined student with the direct link could still open a locked mark scheme, and quiz answers can be read by a technical user. Anyone can choose the Teacher role.
