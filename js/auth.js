@@ -1,4 +1,5 @@
-// Admin login. Password (hash in config.js) by default, Firebase Auth if configured.
+// Site-owner (admin) login — a password whose hash lives in config.js.
+// Student / teacher accounts are separate: see db.js (Firebase).
 // Note: the admin area only *plans* uploads — the real write-protection is your
 // GitHub account, since only you can push to the repo.
 import { config } from './config.js';
@@ -12,8 +13,6 @@ export async function sha256(text) {
 }
 
 export async function createAuth() {
-  if (config.firebase?.apiKey) return firebaseAuth();
-
   const listeners = new Set();
   const hash = () => config.adminPasswordHash || localStorage.getItem(LOCAL_HASH);
   const user = () => (sessionStorage.getItem(SESSION) ? { email: 'Admin' } : null);
@@ -36,23 +35,5 @@ export async function createAuth() {
     },
     async signOut() { sessionStorage.removeItem(SESSION); emit(); },
     onAuth(cb) { listeners.add(cb); cb(user()); },
-  };
-}
-
-async function firebaseAuth() {
-  const FB = 'https://www.gstatic.com/firebasejs/10.12.2';
-  const [{ initializeApp }, A] = await Promise.all([import(`${FB}/firebase-app.js`), import(`${FB}/firebase-auth.js`)]);
-  const auth = A.getAuth(initializeApp(config.firebase));
-  const allowed = u => !!u && (!config.adminEmails.length || config.adminEmails.map(e => e.toLowerCase()).includes((u.email || '').toLowerCase()));
-  return {
-    mode: 'firebase',
-    needsSetup: () => false,
-    hashInConfig: () => true,
-    async signIn(email, password) {
-      const { user } = await A.signInWithEmailAndPassword(auth, email, password);
-      if (!allowed(user)) { await A.signOut(auth); throw new Error('This account is not an admin.'); }
-    },
-    signOut: () => A.signOut(auth),
-    onAuth(cb) { A.onAuthStateChanged(auth, u => cb(allowed(u) ? { email: u.email } : null)); },
   };
 }

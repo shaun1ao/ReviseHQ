@@ -4,6 +4,7 @@ import { buildPath, parsePath, titleCase, FULL } from './paths.js';
 import { loadPapers, setSource, fileUrl, hasRepo, githubUploadUrl, githubTreeUrl, githubBlobUrl } from './source.js';
 import { createAuth } from './auth.js';
 import * as GH from './github.js';
+import * as L from './learn.js';
 
 // ── helpers ──────────────────────────────────────────────────
 const $ = (s, r = document) => r.querySelector(s);
@@ -121,8 +122,14 @@ function rowHTML(r, ctx = {}) {
       <div class="row-title">${esc(p.label)}</div>
       <div class="row-meta">${chips.filter(Boolean).map(c => `<span>${esc(c)}</span>`).join('')}</div>
     </div>
-    <div class="row-docs">${r.items.map(i => `<button class="doc t-${i.type}" data-open="${esc(i.id)}"><span class="doc-ic">${typeOf(i.type).short}</span>${esc(typeOf(i.type).name)}</button>`).join('')}</div>
+    <div class="row-docs">${r.items.map(docBtn).join('')}</div>
   </div>`;
+}
+
+function docBtn(i) {
+  const lock = L.lockFor(i);
+  if (lock) return `<button class="doc t-${i.type} locked" data-locked="${esc(i.id)}" title="Locked by your teacher until ${esc(new Date(lock.dueAt).toLocaleString())}"><span class="doc-ic">🔒</span>${esc(typeOf(i.type).name)}</button>`;
+  return `<button class="doc t-${i.type}" data-open="${esc(i.id)}"><span class="doc-ic">${typeOf(i.type).short}</span>${esc(typeOf(i.type).name)}</button>`;
 }
 
 function rowsHTML(papers, ctx = {}, { byYear = false } = {}) {
@@ -138,7 +145,7 @@ function emptyHTML(text = 'No papers here yet.') {
   return `<div class="empty">
     <div class="empty-ic">📄</div>
     <p>${esc(text)}</p>
-    ${S.user ? `<a class="btn" href="#/admin">Add papers</a>` : `<p class="muted small">Check back soon — new papers are added regularly.</p>`}
+    ${S.admin ? `<a class="btn" href="#/admin">Add papers</a>` : `<p class="muted small">Check back soon — new papers are added regularly.</p>`}
   </div>`;
 }
 
@@ -154,15 +161,29 @@ function parseHash() {
 async function route() {
   const { parts, q } = parseHash();
   const [a, b, c, d, e, f] = parts;
-  $$('.nav a').forEach(x => x.classList.toggle('active', x.dataset.nav === (a || 'home') || (x.dataset.nav === 'home' && ['board', 'subject'].includes(a))));
+  $$('.nav a').forEach(x => x.classList.toggle('active', x.dataset.nav === (a || 'home') || (x.dataset.nav === 'home' && ['board', 'subject'].includes(a)) || (x.dataset.nav === 'classes' && a === 'class') || (x.dataset.nav === 'quizzes' && a === 'quiz')));
   closeModal();
+  L.renderAccountSlot();
+  $('#nav-admin').hidden = !S.admin;
+  if (a !== 'admin') {
+    if (!S.acctReady) { view.innerHTML = '<div class="loading"><div class="spinner"></div></div>'; return; }
+    if (!S.acct) return (a === 'signup' ? L.authPage('signup') : L.authPage('signin'));
+    if (!S.profile) return L.welcomePage();
+    if (a === 'login' || a === 'signup') { location.hash = '#/'; return; }
+  }
   if (!a) home();
+  else if (a === 'account') L.accountPage();
+  else if (a === 'classes') L.classesPage();
+  else if (a === 'class' && b && c === 'a' && d) L.assignmentPage(b, d);
+  else if (a === 'class' && b) L.classPage(b, c);
+  else if (a === 'quizzes') L.quizzesPage(q);
+  else if (a === 'quiz' && b) L.quizPage(b, q);
   else if (a === 'board' && b && c === 'subject' && d) subjectPage(b, d, e === 'topic' ? f : null, q);
   else if (a === 'board' && b) boardPage(b);
   else if (a === 'subject' && b) pickBoard(b);
   else if (a === 'search') searchPage(q);
   else if (a === 'paper' && b) paperRoute(b);
-  else if (a === 'admin') adminPage(b || 'add');
+  else if (a === 'admin') adminPage(b || 'add', c);
   else home();
   if (!(a === 'search' && S._stay)) window.scrollTo(0, 0);
 }
@@ -172,7 +193,7 @@ function home() {
   const recent = [...S.papers].sort((x, y) => (y.createdAt || 0) - (x.createdAt || 0)).slice(0, 8);
   view.innerHTML = `
   <section class="hero">
-    <div class="hero-badge">Free · No sign-up · ${plural(S.papers.length, 'resource')}</div>
+    <div class="hero-badge">Hi ${esc(S.profile?.name.split(' ')[0] || 'there')} 👋 · ${plural(S.papers.length, 'resource')}${S.quizzes?.length ? ' · ' + (S.quizzes.length === 1 ? '1 quiz' : S.quizzes.length + ' quizzes') : ''}</div>
     <h1>Every past paper,<br><span class="grad">sorted.</span></h1>
     <p class="hero-sub">Question papers, mark schemes and topic questions — organised by exam board, subject and topic.</p>
     <form class="hero-search" data-form="search">
@@ -182,6 +203,7 @@ function home() {
     </form>
   </section>
 
+  ${L.homeStripHTML()}
   <section class="block">
     <div class="block-h"><span class="step">1</span><h2>Choose your exam board</h2></div>
     <div class="grid boards">
@@ -289,6 +311,7 @@ function subjectPage(bid, sid, tid, q) {
         <div class="pills">${KINDS.map(x => `<a class="pill ${kind === x.id ? 'on' : ''}" href="${qs({ kind: x.id })}">${x.name}</a>`).join('')}</div>
         ${levels.length > 1 || level ? `<div class="pills">${['', ...levels].map(l => `<a class="pill sm ${level === l ? 'on' : ''}" href="${qs({ level: l })}">${l || 'All levels'}</a>`).join('')}</div>` : ''}
       </div>
+      ${kind === '' || kind === 'quizzes' ? L.relatedQuizzesHTML(bid, sid, tid) : ''}
       ${rowsHTML(list, { board: false, subject: false, topic: !tid, emptyText: 'Nothing here yet for this selection.' }, { byYear: true })}
     </section>
   </div>`;
@@ -373,6 +396,8 @@ const modal = $('#modal');
 async function openPaper(id) {
   const p = S.all.find(x => x.id === id);
   if (!p) return toast('That paper no longer exists', 'err');
+  const lock = L.lockFor(p);
+  if (lock) return toast(`🔒 Your teacher has locked this mark scheme until ${new Date(lock.dueAt).toLocaleString()} (${lock.title})`, 'err');
   const row = toRows(S.all.filter(x => rowKey(x) === rowKey(p) && (!x.hidden || x.id === id))).find(r => r.items.some(i => i.id === id)) || { items: [p] };
   modal.hidden = false;
   document.body.classList.add('no-scroll');
@@ -380,11 +405,11 @@ async function openPaper(id) {
   <div class="viewer">
     <div class="viewer-h">
       <div class="viewer-title"><b>${esc(p.label)}</b><span class="muted small">${esc([B(p.board)?.name, p.level, Sub(p.subject)?.name, Top(p.subject, p.topic)?.name].filter(Boolean).join(' · '))}</span></div>
-      <div class="viewer-tabs">${row.items.map(i => `<button class="doc t-${i.type} ${i.id === id ? 'on' : ''}" data-open="${esc(i.id)}"><span class="doc-ic">${typeOf(i.type).short}</span>${typeOf(i.type).name}</button>`).join('')}</div>
+      <div class="viewer-tabs">${row.items.map(i => docBtn(i).replace('class="doc ', `class="doc ${i.id === id ? 'on ' : ''}`)).join('')}</div>
       <div class="viewer-actions">
         <a class="btn ghost sm" id="v-dl" download="${esc(p.fileName)}" target="_blank" rel="noopener">Download</a>
         <button class="btn ghost sm" data-copy="${esc(p.id)}">Copy link</button>
-        ${S.user && hasRepo() ? `<a class="btn ghost sm" href="${githubBlobUrl(p.path)}" target="_blank" rel="noopener">GitHub ↗</a>` : ''}
+        ${S.admin && hasRepo() ? `<a class="btn ghost sm" href="${githubBlobUrl(p.path)}" target="_blank" rel="noopener">GitHub ↗</a>` : ''}
         <a class="btn ghost sm" id="v-new" target="_blank" rel="noopener">Open in new tab</a>
         <button class="icon-btn" data-close aria-label="Close">✕</button>
       </div>
@@ -413,9 +438,9 @@ function paperRoute(id) {
 }
 
 // ── admin ────────────────────────────────────────────────────
-function adminPage(tab) {
-  if (!S.user) return loginPage();
-  const tabs = [['add', 'Add papers'], ['manage', `Manage (${S.all.length})`], ['folders', 'Folder map'], ['github', GH.connected() ? 'GitHub ✓' : 'Connect GitHub']];
+function adminPage(tab, sub) {
+  if (!S.admin) return loginPage();
+  const tabs = [['add', 'Add papers'], ['manage', `Manage (${S.all.length})`], ['quizzes', 'Quizzes'], ['folders', 'Folder map'], ['github', GH.connected() ? 'GitHub ✓' : 'Connect GitHub']];
   const hashNote = !S.auth.hashInConfig() && localStorage.getItem('pv-admin-hash')
     ? `<div class="note warn"><b>One-time step:</b> paste this into <code>js/config.js</code> → <code>adminPasswordHash</code> so your password works on every device (right now it only works in this browser).
        <div class="copyline"><code>${localStorage.getItem('pv-admin-hash')}</code><button class="btn ghost sm" data-action="copy-text" data-text="${localStorage.getItem('pv-admin-hash')}">Copy</button></div></div>` : '';
@@ -423,13 +448,15 @@ function adminPage(tab) {
     ? `<div class="note">Set <code>github.owner</code> and <code>github.repo</code> in <code>js/config.js</code> to get one-click “Open on GitHub” upload links.</div>` : '';
   view.innerHTML = `
   <div class="admin-h">
-    <div><h1>Admin</h1><p class="muted small">Signed in as ${esc(S.user.email)}</p></div>
+    <div><h1>Admin</h1><p class="muted small">Site owner tools${S.acct ? ' · account: ' + esc(S.profile?.name || S.acct.email) : ''}</p></div>
     <button class="btn ghost sm" data-action="signout">Sign out</button>
   </div>
   ${hashNote}${repoNote}
-  <div class="tabs">${tabs.map(([id, l]) => `<a href="#/admin/${id}" class="${tab === id ? 'on' : ''}">${l}</a>`).join('')}</div>
+  <div class="tabs">${tabs.map(([id, l]) => `<a href="#/admin/${id}" class="${tab === id || (tab === 'quiz' && id === 'quizzes') ? 'on' : ''}">${l}</a>`).join('')}</div>
   <div id="admin-body"></div>`;
-  ({ add: addTab, manage: manageTab, folders: foldersTab, github: githubTab }[tab] || addTab)();
+  if (tab === 'quizzes') L.adminQuizzesTab($('#admin-body'));
+  else if (tab === 'quiz') L.adminQuizEditor($('#admin-body'), sub || 'new');
+  else ({ add: addTab, manage: manageTab, folders: foldersTab, github: githubTab }[tab] || addTab)();
   drawPendingBar();
 }
 
@@ -847,7 +874,7 @@ function detailsDialog(path) {
 function drawPendingBar() {
   let bar = $('#pending-bar');
   const n = pendingCount();
-  if (!n || !S.user) { bar?.remove(); return; }
+  if (!n || !S.admin) { bar?.remove(); return; }
   if (!bar) { bar = document.createElement('div'); bar.id = 'pending-bar'; bar.className = 'pending-bar'; document.body.appendChild(bar); }
   bar.innerHTML = `<span><b>${plural(n, 'paper')}</b> with unsaved changes</span>
     <button class="btn ghost sm" data-action="discard">Discard</button>
@@ -933,6 +960,8 @@ const copyLink = id => copyText(`${location.origin}${location.pathname}#/paper/$
 
 // ── global events ────────────────────────────────────────────
 document.addEventListener('click', async e => {
+  const lk = e.target.closest('[data-locked]');
+  if (lk) { const p = S.all.find(x => x.id === lk.dataset.locked); const l = p && L.lockFor(p); return toast(`🔒 Locked by your teacher until ${l ? new Date(l.dueAt).toLocaleString() : 'the due date'}`, 'err'); }
   const t = e.target.closest('[data-open],[data-close],[data-copy],[data-action]');
   if (!t) return;
   if (t.dataset.open) { e.preventDefault(); return openPaper(t.dataset.open); }
@@ -1039,13 +1068,18 @@ window.addEventListener('hashchange', route);
     bn.hidden = false;
     bn.innerHTML = `<b>No papers found yet.</b> Build <code>papers.json</code> (see README) or set your GitHub repo in <code>js/config.js</code>.`;
   }
+  L.initLearn({ S, $, $$, esc, plural, toast, view, modal, closeModal, route, B, Sub, Top, typeOf, subjectsForBoard, rowsHTML, crumbs, emptyHTML, LEVELS, titleCase, debounce });
   let first = true;
   S.auth.onAuth(u => {
-    const changed = !!u !== !!S.user;
-    S.user = u;
-    $('#nav-admin').textContent = u ? 'Add papers' : 'Admin';
-    if (first || changed) route();
+    const changed = !!u !== !!S.admin;
+    S.admin = u;
+    if (!first && changed) route();
     drawPendingBar();
     first = false;
+  });
+  route(); // shows a spinner until the account state is known
+  L.startAccounts(route).catch(e => {
+    console.error(e);
+    view.innerHTML = `<div class="empty"><div class="empty-ic">⚠️</div><p>Couldn't connect to ReviseHQ accounts.</p><p class="muted small">${esc(e.message)}</p></div>`;
   });
 })();
