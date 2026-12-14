@@ -1,3 +1,12 @@
 {
- "papers": {}
+ "papers": {
+  "papers/aqa/physics/gcse/electricity/02-electricity-ms.pdf": {
+   "group": "g-ay4axc"
+  },
+  "papers/aqa/physics/gcse/electricity/02-electricity-test-tq.pdf": {
+   "group": "g-ay4axc",
+   "label": "02 Electricity"
+  }
+ },
+ "updatedAt": "2026-12-14T11:23:47.702Z"
 }
